@@ -24,7 +24,7 @@ LOOPS, AND WHAT EACH ONE SEES
 - Log every loop in the file's Loops section: range, lenses, act-on count.
 
 WHO RUNS A LENS
-- Every lens is a read-only reviewer child: it reads, and runs nothing that writes. Start it with
+- Every lens is a read-only child: it reads, and runs nothing that writes. On pi it is never the bundled `reviewer` agent (no shell); harness/pi.md names the agent and the lens rules. Start it with
   the file `lens-brief.mjs` writes for it (packet rule 6), verbatim, never with your own account of
   the lens.
 - The same child across loops: send a later loop's delta brief to the child that ran that lens in

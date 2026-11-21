@@ -67,6 +67,41 @@ test("pi-delegation exits 2 when no session file is found", () => {
   assert.equal(run("pi-delegation.mjs", []).status, 2);
 });
 
+const sessionWith = (...lines) => { const f = join(tmp(), "s.jsonl"); writeFileSync(f, lines.join("\n") + "\n"); return f; };
+const tool = (name, args) => JSON.stringify({ type: "message", message: { role: "assistant", content: [{ type: "toolCall", name, arguments: args }] } });
+
+test("pi-delegation rejects a bg_wait above 10 minutes or without timeoutMs, accepts 600000", () => {
+  const ok = run("pi-delegation.mjs", [sessionWith(tool("bg_wait", { timeoutMs: 600000 }), tool("bg_wait", { timeoutMs: 1000 }))]);
+  assert.equal(ok.status, 0, ok.stderr);
+  const over = run("pi-delegation.mjs", [sessionWith(tool("bg_wait", { timeoutMs: 600001 }))]);
+  assert.equal(over.status, 1);
+  assert.match(over.stderr, /timeoutMs 600001 is above 600000/);
+  const none = run("pi-delegation.mjs", [sessionWith(tool("bg_wait", {}))]);
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /without timeoutMs/);
+});
+
+test("pi-delegation enforces the child cap per call (default 4, --max-children overrides)", () => {
+  const n = (k) => Array.from({ length: k }, () => ({ agent: "worker", task: "x" }));
+  assert.equal(run("pi-delegation.mjs", [sessionWith(tool("subagent", { tasks: n(4) }))]).status, 0);
+  const five = run("pi-delegation.mjs", [sessionWith(tool("subagent", { tasks: n(5) }))]);
+  assert.equal(five.status, 1);
+  assert.match(five.stderr, /5 children, above the cap of 4/);
+  const wf = run("pi-delegation.mjs", [sessionWith(tool("subagent", { workflow: "parallel", args: { tasks: n(5) } }))]);
+  assert.equal(wf.status, 1);
+  assert.equal(run("pi-delegation.mjs", ["--max-children", "5", sessionWith(tool("subagent", { tasks: n(5) }))]).status, 0);
+  assert.equal(run("pi-delegation.mjs", ["--max-children", "0", sessionWith()]).status, 2);
+});
+
+test("pi-delegation rejects --amend in a subagent brief or a bash command", () => {
+  const brief = run("pi-delegation.mjs", [sessionWith(tool("subagent", { agent: "worker", task: "fix it then git commit --amend" }))]);
+  assert.equal(brief.status, 1);
+  assert.match(brief.stderr, /--amend/);
+  const cmd = run("pi-delegation.mjs", [sessionWith(tool("bash", { command: "git commit --amend --no-edit" }))]);
+  assert.equal(cmd.status, 1);
+  assert.equal(run("pi-delegation.mjs", [sessionWith(tool("bash", { command: "git commit -m x" }))]).status, 0);
+});
+
 const SLUG = "u22-fix";
 // A real worktree: main holds BASE, branch u22-fix adds TIP on top, branch side forks from BASE
 // with SIDE, which is no ancestor of u22-fix.
@@ -538,7 +573,7 @@ test("mkpacket: --role takeover drops delegation and keeps the in-turn wait; a b
 
 test("packet rules: a shared-worktree writer lints, formats and commits only its own paths", () => {
   const text = packet(repo()).text;
-  assert.match(text, /11\. HISTORY: never `--amend`/);
+  assert.match(text, /11\. HISTORY: never amend a commit/);
   assert.match(text, /run lint, format and fix commands on\s+your own paths only, never repo-wide, and commit with `git commit -m \.\.\. -- <your paths>`/);
 });
 
@@ -853,9 +888,9 @@ test("self-review method: incremental loops, the coverage invariant, carried len
   assert.match(method, /PROBE LIMITS/, "the probe limits stay");
 });
 
-test("CHAIN.md: the two heartbeats, reviewer availability is read before every launch, no hang wait", () => {
+test("CHAIN.md: the wait command, reviewer availability is read before every launch, no hang wait", () => {
   const chain = readFileSync(fileURLToPath(new URL("../.agents/skills/rigor/CHAIN.md", import.meta.url)), "utf8");
-  assert.match(chain, /\*\*Two heartbeats, neither of them a status report to L0\.\*\* L0's tick covers every agent of the lane by status alone, and L1's tick is the watch on its builder, read by L1 itself, never by a script/);
+  assert.match(chain, /\*\*Waiting: a live background wait command, never a timed heartbeat\. Neither role's wait is a status report to L0\.\*\*[\s\S]*?L0's tick covers every agent of the lane by status alone, and L1's tick is the watch on its builder, read by L1 itself, never by a script/);
   assert.match(chain, /no progress for 15 minutes or more[\s\S]*?\*\*A quota or usage error:\*\* archive it, record the reviewer's unavailability[\s\S]*?relaunch the same brief on the fallback now/);
   assert.match(chain, /\*\*Silent, no error:\*\* one nudge[\s\S]*?Still no activity at the next tick: relaunch/);
   assert.ok(!/written nothing for one wait slice is hung/.test(chain), "the old hang wait is gone");
@@ -958,7 +993,7 @@ test("CHAIN.md: the heartbeat runs the project's watch command first and judges 
   const chain = packFile("rigor/CHAIN.md");
   assert.match(chain, /When workflow\.md names a `Watch command`, the tick runs it first[\s\S]*?when it prints nothing the tick replies one line and reads no activity at all/);
   assert.match(chain, /L0 judges every agent with no L1 \(reviewer, planner, plan reviewer, takeover, verify driver\) by status and its worktree's last commit only, never a transcript/);
-  assert.match(TPL("workflow.md"), /- Watch command: none <!-- or: the L0 heartbeat's script/);
+  assert.match(TPL("workflow.md"), /- Watch command: none <!-- or: the L0 tick's script/);
 });
 
 test("CHAIN.md: milestone bookkeeping amends only a tip no open ticket branch is based on", () => {
@@ -1003,7 +1038,7 @@ test("harness/pi.md: the recipe card names the compress shape, single async laun
   assert.match(pi, /\*\*`compress`\*\* takes `content: \[\{ startId, endId, summary \}\]`/);
   assert.match(pi, /Start children as single async `subagent` calls[\s\S]*?never `tools\.subagent` inside code mode/);
   assert.match(pi, /Pass agent names, never model ids/);
-  assert.match(pi, /The `reviewer` agent has no exec tool/);
+  assert.match(pi, /Never as `reviewer`\.\*\*/);
   assert.match(pi, /Shell variables and exports do not persist between `bash` calls/);
   assert.match(pi, /When the `read` tool misbehaves[\s\S]*?Never retry the same read twice/);
   assert.match(pi, /Ask L1 through the delegation adapter's question call[\s\S]*?never `contact_supervisor`[\s\S]*?The report and the question use the same call/);
@@ -1015,7 +1050,7 @@ test("delegation/paseo.md: a builder reports to its L1, an L1 reports to L0, and
   assert.match(paseo, /\| report, block or question from an L1 to L0 \| `paseo send --no-wait <L0 agent id>/);
   assert.match(paseo, /`contact_supervisor` is not this channel/);
   assert.match(paseo, /\| start an L1 coordinator \(no finish notice\) \|[\s\S]*?`notifyOnFinish: false`, `initialPrompt` = the L1 brief/);
-  assert.match(paseo, /Every launch takes it but an L1's: an L1 ends its turn right after launching its builder[\s\S]*?answer it in that turn/);
+  assert.match(paseo, /Every launch takes it but an L1's: an L1 keeps its wait command running after launching its builder[\s\S]*?answer it in that turn/);
   assert.match(paseo, /A rule change is a steer, not a new task\./);
 });
 
@@ -1153,7 +1188,7 @@ test("CHAIN.md: L1's diff check is skill-free, sends the builder back once, and 
 
 test("CHAIN.md: no polling, no finish notice on an L1 launch, and an L1 reports to L0 by message", () => {
   const chain = packFile("rigor/CHAIN.md");
-  assert.match(chain, /\*\*A finish notice only where no message will arrive\.\*\* L0 starts an L1 without one and L1 starts its builder with one: an L1 reports to L0 by message only, a report, a block or a question, and that message wakes L0\. Reviewer, planner, takeover and verify driver are all started with a notice too\. No agent polls: it ends its turn and the notice wakes it/);
+  assert.match(chain, /\*\*A finish notice only where no message will arrive\.\*\* L0 starts an L1 without one and L1 starts its builder with one: an L1 reports to L0 by message only, a report, a block or a question, and that message wakes L0\. Reviewer, planner, takeover and verify driver are all started with a notice too\. No agent polls with repeated status calls: it keeps its live wait command running and the notice or message wakes it/);
   assert.match(chain, /so the builder's questions and reports reach it[\s\S]*?\*\*L1's brief\*\* carries the task block, the packet, the builder's title, L0's agent id, and one line naming its duties[\s\S]*?A fence question it passes to L0, which answers it precisely; a change to the task's scope is L0's too/);
   assert.match(chain, /L1 spawns the task's builder through the adapter with the role's provider, model and thinking level from workflow\.md[\s\S]*?L0 checks the lane's running builders and coordinators and its open worktrees against the caps/);
 });
@@ -1166,15 +1201,15 @@ test("CHAIN.md and the packet rules: the last action of every turn is the builde
   assert.match(rules, /5\. \{delegate\} Ask your L1 rather than guess[\s\S]*?hands a question to L1's agent \(\{l1\}\)/);
 });
 
-test("CHAIN.md: two heartbeats, the L0 one a status-only safety net over every agent and the L1 one reading its builder's log", () => {
+test("CHAIN.md: live wait command, the L0 tick a status-only safety net over every agent and the L1 one reading its builder's log", () => {
   const chain = packFile("rigor/CHAIN.md");
-  assert.match(chain, /\*\*L0's tick\*\* \(workflow\.md → `L0 heartbeat`, default 30 minutes, under the cache lifetime\) covers the builders, reviewers, planners, plan reviewers, takeovers and verify drivers of the lane, so none of them stalls unwatched/);
+  assert.match(chain, /\*\*L0's tick\*\* \(each return of L0's wait command\) covers the builders, reviewers, planners, plan reviewers, takeovers and verify drivers of the lane, so none of them stalls unwatched/);
   assert.match(chain, /It reads status, never a transcript: stuck means an agent's newest status is past the staleness window, or the same step repeats on the number of reads it names/);
-  assert.match(TPL("workflow.md"), /Covers every agent of the lane by status alone \(builders, reviewers, planners, plan reviewers, takeovers, verify drivers\)/);
-  assert.match(chain, /\*\*L1's tick\*\* \(workflow\.md → `L1 heartbeat`, default 30 minutes\)\. Per tick, per builder: \(1\) its status: idle or in error, act now, in that turn — an idle builder may be asking a question, and that answer belongs to the turn, not to the next tick\. \(2\) The tail of its log, 20 lines, against the previous tick: no new tool calls, the same failing command or error, or the same step on 2 ticks steers it with the exact fix, or interrupts and re-briefs it; progressing gets one line: step, next, `OK`\. A tick that acted \(steer, interrupt, re-brief, answer\) sends L0 one line; otherwise none/);
-  assert.match(chain, /Neither sends a periodic status report to L0|neither of them a status report to L0/);
-  assert.match(TPL("workflow.md"), /- L0 heartbeat: every 30 minutes <!-- default/);
-  assert.match(TPL("workflow.md"), /- L1 heartbeat: every 30 minutes <!-- default[\s\S]*?Read by L1 itself, never by a script/);
+  assert.match(TPL("workflow.md"), /L0 checks every agent of the lane by status alone \(builders, reviewers, planners, plan reviewers, takeovers, verify drivers\)/);
+  assert.match(chain, /\*\*L1's tick\*\* \(each return of L1's wait command\)\. Per tick, per builder: \(1\) its status: idle or in error, act now, in that turn — an idle builder may be asking a question, and that answer belongs to the turn, not to the next tick\. \(2\) The tail of its log, 20 lines, against the previous tick: no new tool calls, the same failing command or error, or the same step on 2 ticks steers it with the exact fix, or interrupts and re-briefs it; progressing gets one line: step, next, `OK`\. A tick that acted \(steer, interrupt, re-brief, answer\) sends L0 one line; otherwise none/);
+  assert.match(chain, /Neither role's wait is a status report to L0/);
+  assert.match(TPL("workflow.md"), /- Wait command: `<live background command>` <!--/);
+  assert.match(TPL("workflow.md"), /L1 reads its builder's status, then the tail of its log/);
   assert.match(TPL("workflow.md"), /\| L1 coordinator \| `<provider\/model>` \| `<level>` \|/);
 });
 
@@ -1199,10 +1234,28 @@ test("the renamed roles reach the adapter README, the Claude note, the settings 
   assert.match(readme, /\| report or ask a question \| A message to the agent that launched the sender/);
   assert.match(packFile("rigor/harness/claude.md"), /A coordinator asked to run one task never uses it: it starts that task's builder through the delegation adapter, ends its turn and is woken by the builder's message/);
   assert.match(TPL("workflow.md"), /- L2\/L3 wait slice: 10 minutes max/);
-  assert.match(packFile("setup/SKILL.md"), /models per role with the L1 coordinator row[\s\S]*?the two heartbeat intervals/);
+  assert.match(packFile("setup/SKILL.md"), /models per role with the L1 coordinator row[\s\S]*?the live wait command/);
   assert.match(packFile("rigor/templates/arch-pass.txt"), /one builder finishes the first build and its self-review/);
   // Rules 5 and 10 name L1 now, never L0.
   const rules = packFile("rigor/templates/packet-rules.txt").slice(packFile("rigor/templates/packet-rules.txt").indexOf("5. {delegate}"), packFile("rigor/templates/packet-rules.txt").indexOf("6. SELF-REVIEW"));
   assert.doesNotMatch(rules, /L0/);
   assert.doesNotMatch(packFile("rigor/templates/packet-rules.txt").split("10. REPORT:")[1].split("11. HISTORY")[0], /Ask L0|L0's agent/);
+});
+
+// ---- 2026-11-21 retro: checker lens agent, refute wave, settled decisions, throttling, wait command.
+test("pi: lenses never run as reviewer; the checker agent has bash and no edit or write tool", () => {
+  const checker = packFile("rigor/harness/pi-agents/checker.md");
+  assert.match(checker, /^name: checker$/m);
+  const tools = checker.match(/^tools: (.*)$/m)[1].split(/,\s*/);
+  assert.ok(tools.includes("bash") && !tools.includes("edit") && !tools.includes("write"), tools.join());
+  assert.match(packFile("rigor/harness/pi.md"), /Every review lens runs as the `checker` agent[\s\S]*?always under `timeout`; write only under `tmp\/`; end by checking `git status --porcelain` is clean outside `tmp\/`/);
+});
+
+test("pi.md: throttling rule with the 180k replacement; CHAIN.md: refute wave and settled decisions", () => {
+  const pi = packFile("rigor/harness/pi.md");
+  assert.match(pi, /\*\*Throttling\.\*\*[\s\S]*?past 180k context is replaced with a fresh agent from a state file, never resumed, 429s included/);
+  assert.match(pi, /`bg_wait` in 10-minute blocks \(`timeoutMs: 600000`\)/);
+  const chain = packFile("rigor/CHAIN.md");
+  assert.match(chain, /\*\*Refute wave\.\*\*[\s\S]*?"Prove this report wrong\. Return only the claims that fail, with evidence \(file:line, command output\)\."[\s\S]*?Never run it on a code build/);
+  assert.match(chain, /`tmp\/<effort>\/decisions\.md`[\s\S]*?settled and not re-investigate/);
 });

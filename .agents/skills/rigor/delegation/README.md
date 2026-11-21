@@ -15,7 +15,6 @@
 | recover a lost finish notification | Find out how an agent ended when the notification never arrived | The agent's last activity and its final message |
 | archive an agent | Retire a finished builder | The agent off the running list, its transcript kept |
 | archive a workspace and its leftovers | Retire a ticket's workspace, plus anything the tool registered for it | Nothing of that ticket left running or listed |
-| create and delete a recurring heartbeat to self | The tick: a prompt back to L0, or to an L1 over its own builder, on a cron cadence | A heartbeat that pings on that cadence; deleted when the task or the session ends |
 | start a top-level successor session with labels | The self-continuing handover: a new session that is not a child of this one | A session id to record in the trail's `next` row |
 | list running sessions by label | Is another session of this chain alive | The matching sessions, or none |
 | count running agents against the caps | How many builders and workspaces exist right now | Counts to compare with the caps in workflow.md |

@@ -80,7 +80,7 @@
    report instead of guessing. The report is one message to L1, through the ADAPTER report call
    in this packet's PROJECT RULES, shaped `done|question|blocked: <report path or question>`: it is
    the last action of every turn, so L1 hears even when the finish notice fails.
-11. HISTORY: never `--amend` or rewrite history. Delete only scratch you created yourself. In a
+11. HISTORY: never amend a commit or rewrite history. Delete only scratch you created yourself. In a
    shared worktree (the TASK block names the other writer), run lint, format and fix commands on
    your own paths only, never repo-wide, and commit with `git commit -m ... -- <your paths>`.
 12. FIX ROUND (any re-brief after a review): a finding is one case of a class. For each finding,
