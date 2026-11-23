@@ -93,13 +93,47 @@ test("pi-delegation enforces the child cap per call (default 4, --max-children o
   assert.equal(run("pi-delegation.mjs", ["--max-children", "0", sessionWith()]).status, 2);
 });
 
-test("pi-delegation rejects --amend in a subagent brief or a bash command", () => {
-  const brief = run("pi-delegation.mjs", [sessionWith(tool("subagent", { agent: "worker", task: "fix it then git commit --amend" }))]);
-  assert.equal(brief.status, 1);
-  assert.match(brief.stderr, /--amend/);
-  const cmd = run("pi-delegation.mjs", [sessionWith(tool("bash", { command: "git commit --amend --no-edit" }))]);
-  assert.equal(cmd.status, 1);
-  assert.equal(run("pi-delegation.mjs", [sessionWith(tool("bash", { command: "git commit -m x" }))]).status, 0);
+test("pi-delegation flags --amend only when a bash command executes git commit --amend", () => {
+  const bash = (command) => run("pi-delegation.mjs", [sessionWith(tool("bash", { command }))]);
+  for (const cmd of [
+    "git commit --amend --no-edit",
+    "git commit -a --amend -m 'x'",
+    "cd /wt && git add . && git commit --amend",
+    "GIT_EDITOR=true git commit --amend",
+    "git -C /wt commit --amend --no-edit",
+    "sudo git commit --amend",
+    "git status | cat; git commit --amend",
+    "bash -c 'git commit --amend'",
+    "sh -c \"git commit --amend --no-edit\"",
+    "eval 'git commit --amend'",
+    "git commit -m 'msg' --amend",
+    'echo "literal <<EOF"\ngit commit --amend',
+  ]) {
+    const r = bash(cmd);
+    assert.equal(r.status, 1, `should flag: ${cmd}`);
+    assert.match(r.stderr, /--amend/);
+  }
+  for (const cmd of [
+    "git commit -m x",
+    "git commit -m 'never use --amend'",
+    "git commit -m --amend",
+    "git commit -m text -- --amend",
+    "git log --amend",
+    "grep -rn -- --amend docs",
+    "grep --amend notes.txt",
+    "echo 'git commit --amend'",
+    "cat <<'EOF'\ngit commit --amend\nEOF",
+    "git commit -F - <<EOF\nsubject\n\n- notes the old --amend habit\nEOF",
+    "cat > tmp/brief.md <<-'EOT'\n\tRun git commit --amend later\n\tEOT\ngit commit -m x",
+    "git commit -m x # --amend",
+  ]) {
+    const r = bash(cmd);
+    assert.equal(r.status, 0, `should not flag: ${cmd}\n${r.stderr}`);
+  }
+  // A heredoc ends at its terminator: a real amend after it is still caught.
+  assert.equal(bash("cat <<'EOF'\ntext\nEOF\ngit commit --amend").status, 1);
+  // A subagent brief is text for a child, not a command: it is not flagged.
+  assert.equal(run("pi-delegation.mjs", [sessionWith(tool("subagent", { agent: "worker", task: "never git commit --amend" }))]).status, 0);
 });
 
 const SLUG = "u22-fix";
