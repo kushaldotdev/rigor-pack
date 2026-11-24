@@ -246,6 +246,14 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 
 `CHAIN.md` goes 45,408 B → 42,682 B across both passes: 6,449 B reclaimed by the slim pass, 3,723 B spent on the coordinator rules above.
 
+2026-11-24, from an audit of a repo running this pack: its test suite tripled in a month (86k → 274k test lines while the app went 76k → 108k), because nothing ever removed the nets a refactor left behind — `CHAIN.md` and the vendored refactoring playbook both say to pin behaviour before a refactor, and neither said when the pin goes away. The audit's rule: keep a test only when it depends on intended behaviour, so it changes only when that behaviour changes and fails only on a regression. Structural rules had also become pytest AST scanners with self-tests instead of linter or import contracts.
+
+- `CHAIN.md` The builder packet: a differential red test, a characterisation net, a refactor pin and a "removed code stays gone" assert are temporary — the ticket that lands the refactor deletes them, or rewrites the rows worth keeping as behaviour tests, in the same squash that lands it, and the landing gate fails a squash that adds such a net. The rule lives on our side and cites the vendored playbook; the playbook is untouched.
+- `setup/templates/workflow.md`: new `Test-net gate` setting, run on the staged squash against main so it judges only what the squash adds (nets already on main stay debt for their prune tickets), with the marker a repo uses to name a temporary net.
+- `code-review/SKILL.md`: a `Test value` section, applied to the diff's added and changed tests — the past, nothing, the implementation, a duplicate, and production code that exists only for a test, each with an example of what to flag.
+- `tdd/SKILL.md`: a structural rule (import direction, a field's single writer, a symbol's absence) goes into the repo's linter or import-contract tool, never a test that parses source.
+- `retro/SKILL.md`: the retro cadence (monthly, when retro runs less often) runs the test-value axis over the whole suite and files the deletions as tickets.
+
 ## Lost on purpose
 
 - Direct slash entry to `/architect`, `/interrogate`, `/blast-radius`, `/how`, `/why`, `/swarm`, `/arena`, `/figure-it-out`, `/correct`, `/benchmark-checklist`, `/statechart`. Reach them through their host skill's mode or a `rigor` route.

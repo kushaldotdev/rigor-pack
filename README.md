@@ -22,7 +22,7 @@ You need two names: run **`setup`** once per repo, then give every task to **`ri
 | `setup` | you, once per repo | Every repo-level question, answered once into `docs/agents/` |
 | `triage` | you | Move incoming issues through triage roles (human-present) |
 | `handoff` | you | Hand off, pause, or pick up work |
-| `retro` | you | Retro, reflect, correct, automate-me |
+| `retro` | you | Retro, reflect, correct, automate-me, the monthly test-value sweep |
 | `wait-what` | you | Re-pitch the last message, or catch up |
 | `teach` | you | Explain code, or a multi-session learning workspace |
 | `grilling` | model or you | Interview primitive (restate, sharpen, grill, questionnaire) |
@@ -30,7 +30,7 @@ You need two names: run **`setup`** once per repo, then give every task to **`ri
 | `codebase-design` | model or you | Deep modules, architect, arena, 11 design principles, TypeScript |
 | `tdd` | model or you | Red-green at agreed seams; bug regression tests |
 | `diagnosing-bugs` | model or you | Diagnosis loop, bug/perf/hillclimb/forensics playbooks |
-| `code-review` | model or you | Standards + spec, interrogate, blast radius, comments, bot triage |
+| `code-review` | model or you | Standards + spec, interrogate, blast radius, comments, test value, bot triage |
 | `verify` | model or you | Prove it works; create/maintain `verify-<app>`; formal verification; benchmark checklist |
 | `research` | model or you | Research, how, why, recall |
 | `prototype` | model or you | Throwaway code that answers one design question |

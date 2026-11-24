@@ -17,6 +17,18 @@ Each lens reports in its own section. No lens ranks or filters another (the same
 | comments | Before review: keep only non-obvious *why* comments | [no-comments](references/pstack/no-comments/no-comments.md) |
 | bot review triage | Bugbot or an automated reviewer commented | [bugbot-triage](../rigor/references/pstack/poteto-mode/references/bugbot-triage.md) |
 
+## Test value
+
+Every review judges the tests the diff adds or changes by one question: does this test depend on intended behaviour, so it changes only when that behaviour changes and fails only on a regression? A test that does not is a finding on its line, in whichever of these it falls:
+
+| Category | What to flag |
+|---|---|
+| The past | An assert that removed code stays gone, or a characterisation net from a refactor that already landed (`expect(legacyImport).toBeUndefined()`, `test_refactor_2024_11.py`) |
+| Nothing | A test that cannot fail: `expect(mock.fetch).toHaveReturnedWith(200)` asserts the mock, a library or what the type system already guarantees |
+| The implementation | Private state, call order, which helper ran, source text or AST: `expect(spy).toHaveBeenCalledBefore(validate)`, a test that greps a symbol out of a file |
+| A duplicate | Restates another test's scenario with other values; keep the one that names the behaviour |
+| Production code only for tests | A seam, flag, export or hook whose only caller is a test (`export function _resetForTests()`): the code goes with the test |
+
 ## Precedence
 
 - `interrogate` keeps only findings a rerun proves, and its adversaries run on the `interrogate reviewers` role (a second model family when the harness has one, labeled "single-family" otherwise). The caller sorts the verified findings into act on, consider, noted, and dismissed with a reason.

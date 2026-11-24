@@ -54,6 +54,7 @@ Where a chain run differs from `## Authority` above. Every number here is a sett
 - Red/green: `<command that runs one test path, red on the base and green on the tip>`
 - Mutation check: `<command>` <!-- or: none -->
 - Full gate: `<command, run on the staged squash>`
+- Test-net gate: `<command run on the staged squash against main that exits 1 when the squash adds a temporary test net — a newly added file matching the net marker, or an added line carrying it: a characterisation pin, a differential red test, a "removed code stays gone" assert>`, marked `<file-name pattern or docstring marker>` <!-- or: none. rigor/CHAIN.md → The builder packet. It judges only what the squash adds, so nets already on main stay debt for their prune ticket -->
 - Pre-run command: `<command that takes a worktree and a fence and runs the out-of-fence tests: those naming a changed public symbol, and those mocking or patching a changed module>` <!-- rigor/CHAIN.md step 5. The builder runs it before its report and L0 runs it again at staging -->
 - Docs-claim command: `<command that checks every added or changed docs, docstring or comment line holding a universal word against a pasted grep or a file:line, and every backticked symbol or path against the tip>` <!-- or: none. When set, the self-review's own runs paste its output with exit 0 and review-file.mjs checks that it is there -->
 - Verify skill: `.agents/skills/verify-<app>/SKILL.md`<!-- or: none -->
