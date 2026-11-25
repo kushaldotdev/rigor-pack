@@ -155,7 +155,7 @@ Every delegation operation goes through the adapter this repo names: `delegation
 
 ## Session end
 
-Autosquash fixups, rewrite the handoff to open state only (next, in-flight work, parked decisions, leftovers, the start prompt; the closed session's landed list, friction and lessons go to its close trail row and a handoff-history file), move gates rows of closed tickets the handoff does not name to the gates archive, keep both under workflow.md's size limits when it names them, add the trail row, commit both on main, run the cleanup workflow.md lists, stop the L0 wait command, clear root `tmp/` (with lanes, only this lane's scratch), archive every builder workspace. Then self-continue or pause.
+Autosquash fixups, rewrite the handoff to open state only (next, in-flight work, parked decisions, leftovers, the start prompt; the closed session's landed list, friction and lessons go to its close trail row and a handoff-history file, after each friction item and lesson is sorted: one that binds future work becomes a rule change now or an owner gates row, one that binds only the next row stays in the handoff's short carry-forward list, the rest is history; the handoff names its history file), move gates rows of closed tickets the handoff does not name to the gates archive, keep both under workflow.md's size limits when it names them, add the trail row, commit both on main, run the cleanup workflow.md lists, stop the L0 wait command, clear root `tmp/` (with lanes, only this lane's scratch), archive every builder workspace. Then self-continue or pause.
 
 ## Self-continuing sessions
 
