@@ -23,7 +23,7 @@ Every setting (models per role, caps, attempts, context ceilings, push rule, rev
 
 ## Session start
 
-1. `.audit/<slug>.stop` exists (or this lane's stop file, Lanes): do nothing; reply with the resume prompt.
+1. `.audit/<slug>.stop` exists (or this lane's stop file, Lanes): do nothing; reply with the one-line resume command.
 2. Read the brief, preferences, handoff, the trail's last rows and `gates.md`. Record the brief's resume answers as the `start` row. A successor's briefing names its scope; a solo ticket's scope is that ticket alone.
 3. List the map's open children (`docs/agents/issue-tracker.md`) and check each against `ORDER.md`. A ticket missing from the order is still work.
 4. Clean up leftovers from landed tickets (worktrees, workspaces, agents).
@@ -43,7 +43,7 @@ Every setting (models per role, caps, attempts, context ceilings, push rule, rev
 
 1. **Pick** the first open, unblocked, unparked ticket in order; an approved hard or critical one goes first. Finish every opened ticket before starting another, and keep one hard or critical ticket in flight. Re-check its premise and scope against main before briefing it.
 
-   At or above the solo band (workflow.md → Chain efforts, default hard) a ticket runs alone, in a fresh session. A session with work landed or opened finishes what is in flight, runs Session end, and hands over to a successor scoped to that ticket alone, or pauses with the resume prompt naming that ticket when self-continuing is off. A solo ticket's session closes right after landing it and picks nothing else. A solo ticket parked on plan approval blocks nothing: while it parks, easy and medium work still runs. Easy and medium tickets share sessions.
+   At or above the solo band (workflow.md → Chain efforts, default hard) a ticket runs alone, in a fresh session. A session with work landed or opened finishes what is in flight, runs Session end, and hands over to a successor scoped to that ticket alone, or pauses with the handoff's start prompt naming that ticket when self-continuing is off. A solo ticket's session closes right after landing it and picks nothing else. A solo ticket parked on plan approval blocks nothing: while it parks, easy and medium work still runs. Easy and medium tickets share sessions.
 2. **Halt check** by band (`docs/agents/difficulty.md`):
 
    | Band | Rule |
@@ -167,7 +167,7 @@ Only when workflow.md enables it. The closing session starts a successor as a **
 5. No other session of this chain is running: list the running sessions by label through the adapter and find none but this one.
 6. No model the chain needs is out of quota (a reviewer with a named fallback excepted).
 
-Run check 2 again as the last step before the start call: a stop that arrives during Session end still counts. If any check fails, pause: write the reason as the handoff's first line and a `pause` trail row, list waiting plans with their questions, and end with the resume prompt. Record the successor's id in a `next` trail row. A stop that arrives after the successor started is passed on at once: create the stop file and tell the successor through the adapter; it stops at Session start step 1, or finishes its in-flight ticket and pauses.
+Run check 2 again as the last step before the start call: a stop that arrives during Session end still counts. If any check fails, pause: write the reason as the handoff's first line and a `pause` trail row, list waiting plans with their questions, and end with the one-line resume command (`continue <slug>`, with lanes `continue <slug> lane <x>`); the full start prompt stays in the handoff, never in chat. Record the successor's id in a `next` trail row. A stop that arrives after the successor started is passed on at once: create the stop file and tell the successor through the adapter; it stops at Session start step 1, or finishes its in-flight ticket and pauses.
 
 The successor's briefing is self-contained: start session <n+1> of <slug> with rigor by CHAIN.md, read order (handoff, brief, preferences, gates, trail tail, session plan row), scope with bands and approvals (and its lane, with lanes), "unattended: never ask in chat, park in gates.md", and "at the end, continue or pause by these checks".
 
