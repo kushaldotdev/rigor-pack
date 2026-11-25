@@ -2,7 +2,7 @@
 // Build an implementer packet: task text + chain preferences + pack rules + project rules.
 //   node mkpacket.mjs --slug S --wt W --base B --branch BR --task FILE --out FILE
 //                     [--ref R] [--task-id T] [--band B] [--kind K] [--deliverables A,B]
-//                     [--change behaviour|refactor] [--role implementer|takeover|rung1]
+//                     [--change behaviour|refactor] [--role implementer|takeover|rung1|fix]
 //                     [--l1-id ID] [--project-rules FILE] [--repo DIR]
 // --repo (default cwd) supplies .audit/<slug>.preferences.md (required),
 // docs/agents/packet-rules.md (used when --project-rules is absent) and
@@ -74,7 +74,9 @@
 // adapter's question call, and rule 10 its report call. It is never taken from the environment: the
 // builder that runs mkpacket is not L1, so its own id is the wrong one. Without --l1-id the packet
 // says to ask at the report.
-// <role> rung1 builds a fresh implementer's rung-1 packet (CHAIN.md step 4.4) instead of a full build
+// <role> fix builds the packet for the fix-round builder (CHAIN.md step 4.4): the review's findings in the
+// TASK block, one standards + spec loop over the fix commits aimed at the returned classes, menial runs
+// to the project's helper route. <role> rung1 builds a fresh implementer's rung-1 packet (CHAIN.md step 4.4) instead of a full build
 // packet: the structural brief the task file carries, the mutant table, and one self-review loop
 // aimed at the repeated class. Rule 6's briefs are then that one loop's: a single standards + spec
 // child over the task range with the class sweep, plus the targeted probe when the task gets one.
@@ -200,6 +202,8 @@ const change = args.change ?? "behaviour";
 if (!CHANGES.includes(change)) die(`--change must be one of ${CHANGES.join(", ")}: ${change}`);
 const TOP = ["hard", "critical"];
 const rung1 = args.role === "rung1";
+const fixRole = args.role === "fix";
+const oneLoop = rung1 || fixRole; // both run one class-aimed loop, not the band's full lens set
 const ROLES = {
   implementer: `DELEGATE by size. The TASK line says "small change: you edit" or "delegate". Small change:
    edit it yourself, no worker. Delegate: if your harness has child agents, a worker writes the red
@@ -214,9 +218,16 @@ const ROLES = {
   rung1: `RUNG 1: this task's class came back after an earlier round fixed it, so this is not a fresh
    build. The TASK block carries the structural brief (the scope ruling, the ORACLE crossed in full
    and the mutant table) and this packet's self-review is that round's one loop, aimed at the
-   repeated class, not a full build review. Do the code yourself, with no worker or scout; your
-   self-review (rule 6) still starts its child. Load your harness's subagent policy first, if the
-   PROJECT RULES name one.`,
+   repeated class, not a full build review. Make every code and prose edit yourself. When the
+   PROJECT RULES name a helper route, the menial runs go there: targeted tests, the mutant run, site
+   sweeps and your self-review's child (rule 6); otherwise run them yourself. Load your harness's
+   subagent policy first, if the PROJECT RULES name one.`,
+  fix: `FIX BUILDER: another builder built this task and L0's review returned act-on findings; the
+   TASK block lists them with their classes and the review file, and you now own every fix round
+   of this task. Make every code and prose edit yourself. When the PROJECT RULES name a helper
+   route, the menial runs go there: targeted tests, the mutant run, site sweeps and your
+   self-review's child (rule 6); otherwise run them yourself. Load your harness's subagent policy
+   first, if the PROJECT RULES name one.`,
 };
 const role = args.role ?? "implementer";
 if (!(role in ROLES)) die(`--role must be one of ${Object.keys(ROLES).join(", ")}: ${role}`);
@@ -295,14 +306,14 @@ function lensCheck() {
   const fill = { band, kind, wt: args.wt, repo };
   return `\`${cmd.replace(/\{(band|kind|wt|repo)\}/g, (_, k) => fill[k])}\``;
 }
-const lenses = rung1 ? new Set(["standards+spec"]) : lensesFor(band);
-if (kind === "assessment" && !rung1) lenses.add("interrogate");
+const lenses = oneLoop ? new Set(["standards+spec"]) : lensesFor(band);
+if (kind === "assessment" && !oneLoop) lenses.add("interrogate");
 const required = Object.keys(LENSES).filter((k) => lenses.has(k));
 const deliverables = (args.deliverables ?? "").split(",").map((d) => d.trim()).filter(Boolean).join(", ") || "none";
 const PROBE = new Set(["blast-radius", "interrogate"]); // lenses the final-loop probe runs
 // A rung-1 packet's probe is aimed at the repeated class, so it does not depend on a band lens.
-const probed = rung1 ? [] : required.filter((k) => PROBE.has(k));
-const probeNone = !probed.length ? (rung1 ? "none: this rung-1 packet's loop is the class-aimed one" : "none: no lens this task requires runs as a probe")
+const probed = oneLoop ? [] : required.filter((k) => PROBE.has(k));
+const probeNone = !probed.length ? (oneLoop ? "none: this packet's loop is the class-aimed one" : "none: no lens this task requires runs as a probe")
   : !TOP.includes(band) ? `none: ${band === undefined ? "a band-less" : band === "easy" ? "an easy" : `a ${band}`} task keeps read-only lenses on every loop`
   : change === "refactor" ? "none: a refactor that keeps behaviour keeps read-only lenses on every loop"
   : null;
@@ -315,6 +326,7 @@ const archRaw = proj.match(ARCH)?.[1].trim() ?? null;
 const archRules = archRaw === null ? null : expand(archRaw);
 const projBody = archRules === null ? proj : proj.replace(ARCH, "## Architecture rules\n\nInlined above as ARCHITECTURE RULES.\n\n");
 
+const fixLoop = "Loop 1 is this packet's one loop: standards + spec over the fix commits, aimed at the returned classes the TASK block names, sweeping the whole task range for every site or input shape of each. No other lens runs, and there is no second loop: fix what it finds in the same round or list it under `## Open at cap`.";
 const rung1Loop = "Loop 1 is this packet's one loop: standards + spec over the whole task range, aimed at the repeated class named in the TASK block's structural brief, sweeping the range for every site or input shape of it. No other lens runs, and there is no second loop: fix what it finds in the same round or list it under `## Open at cap`.";
 // Whether the mutant table is due, and what it covers (CHAIN.md step 4.4, self-review method).
 const oracleSection = task.match(/^\s*(?:#+\s*)?(?:\*\*)?ORACLE\b[^\n]*/m)?.[0] ?? "";
@@ -344,10 +356,10 @@ const vars = {
   rigor: resolve(script, ".."), // the rigor skill this packet was built from, so an older worktree's copy is never used
   lens_check: lensCheck(),
   lenses: required.map((k) => LENSES[k]).join("; "),
-  loop: rung1 ? rung1Loop : "Loop 1 runs every lens over the whole range; each later loop reviews only the fix commits since the previous loop.",
+  loop: rung1 ? rung1Loop : fixRole ? fixLoop : "Loop 1 runs every lens over the whole range; each later loop reviews only the fix commits since the previous loop.",
   mutants: rung1
     ? `one per row of the mutant table in the TASK block's structural brief; a survivor is a finding of this round (${mutants})`
-    : mutants,
+    : fixRole ? `one per condition or branch of each returned class's rule, and the ORACLE rows it touches (${mutants})` : mutants,
   pre_run: preRun
     ? `\`${preRun}\` (workflow.md → Pre-run command)`
     : "none (workflow.md names no Pre-run command)",
@@ -356,8 +368,8 @@ const vars = {
     const [name, body] = BODIES[k];
     return `   - Lens: ${name}. Read ${args.wt}/.agents/skills/code-review/references/${body} in full first, then review ${args.base}..HEAD in ${args.wt} and every deliverable the task names: ${deliverables}. Read-only: edit nothing, run nothing that writes.`;
   }).join("\n"),
-  probe: rung1
-    ? `one probe child on this round's delta, targeted on the repeated class: start it with the file lens-brief.mjs --fix-round writes (one --class per class the TASK block names), within the probe limits in templates/self-review.txt.`
+  probe: oneLoop
+    ? `one probe child on this round's delta, targeted on the ${fixRole ? "returned classes" : "repeated class"}: start it with the file lens-brief.mjs --fix-round writes (one --class per class the TASK block names), within the probe limits in templates/self-review.txt.`
     : probeNone ?? `one probe child, once, on the final loop only (the read-only lenses came back with an empty act-on list), started with the file lens-brief.mjs --probe writes (this brief verbatim plus the ORACLE, the ARCHITECTURE RULES and the PROJECT RULES on tests in isolation):
    - Probe, final loop, once. ${probed.map((k) => `Lens: ${BODIES[k][0]}.`).join(" ")} Read ${probed.map((k) => `${args.wt}/.agents/skills/code-review/references/${BODIES[k][1]}`).join(" and ")} in full first, then attack HEAD (range ${args.base}..HEAD, deliverables: ${deliverables}) in a throwaway copy under ${args.wt}/tmp/probe/; never edit ${args.wt}. Run every attack yourself and report each finding with its command and output; a finding with no run is "unproven". Limits: 15 minutes of attacks; at most 5 attacks, picked from the ORACLE rows by risk; a mutant table only if the ORACLE asks for one; targeted test files by path only, never the whole suite or a runner call without a test path; foreground commands under \`timeout\`, no \`sleep\` polling; one container pair, removed before you report. Budget: 25 minutes wall time in all; past 20 minutes, stop and report what ran, listing the rest as "not run". Never ask to be resumed.`,
 };

@@ -74,6 +74,7 @@ Where a chain run differs from `## Authority` above. Every number here is a sett
 | reviewer fallback | none | |
 | planner | `<provider/model>` | `<level>` <!-- the strongest model: every planner, and the critical plan review --> |
 | plan reviewer | `<provider/model>` | `<level>` <!-- hard tickets: the L2 builder model; on REGRESSED, or disagreement with the plan on an owner or a seam, the review runs again on the planner role --> |
+| fix-round builder | `<none | provider/model>` | `<level>` <!-- none: fix rounds stay with the builder; a model: the first review with act-on findings hands every fix round to it (rigor/CHAIN.md step 4.4) --> |
 | rung-1 builder | `<provider/model>` | `<level>` <!-- the fresh builder of ladder rung 1 (rigor/CHAIN.md step 4.4); default the builder's model --> |
 | takeover | `<provider/model>` | `<level>` |
 | verify driver | `<provider/model>` | `<level>` |

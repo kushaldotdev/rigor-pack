@@ -258,6 +258,8 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 
 - `CHAIN.md` step 4.4: prose never climbs the ladder. A review judges only the doc, docstring and comment sentences a range adds or changes; inherited sentences left byte-identical are out of scope and a false one is a follow-up. When the code is accepted and the findings are prose only, L0 writes the text as a fold, and the next review is scoped to it. Rule 7 names that fold as L0's one writing exception.
 - `CHAIN.md` step 4.4: rung 1's fresh builder runs on the rung-1 model workflow.md names, default the builder's model; `setup/templates/workflow.md` gains the `rung-1 builder` model row.
+- `CHAIN.md` step 4.4, `scripts/mkpacket.mjs --role fix`, `setup/templates/workflow.md`: an optional fix-round builder. The first review with act-on findings hands every fix round to a builder on that model, with one class-aimed loop and the helper route; a returned class then goes straight to the takeover, skipping rung 1. From the same retro: the build model's own fix rounds cleared the returned class in 0 of 5 tasks.
+- `scripts/mkpacket.mjs`: a rung-1 builder makes every edit itself but sends its menial runs (targeted tests, the mutant run, site sweeps, its self-review child) to the helper route the project rules name, so a stronger rung-1 model can lead while a cheaper one does the runs.
 - `CHAIN.md` step 2: a medium ticket gets a planner-written plan, still with no approval wait, when workflow.md's new `Medium planner` setting matches it.
 
 ## Lost on purpose

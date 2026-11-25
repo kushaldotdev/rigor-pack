@@ -602,7 +602,7 @@ test("mkpacket: --role takeover drops delegation and keeps the in-turn wait; a b
   }
   const bad = packet(repo(), ["--role", "boss"]);
   assert.equal(bad.r.status, 2);
-  assert.match(bad.r.stderr, /--role must be one of implementer, takeover, rung1: boss/);
+  assert.match(bad.r.stderr, /--role must be one of implementer, takeover, rung1, fix: boss/);
 });
 
 test("packet rules: a shared-worktree writer lints, formats and commits only its own paths", () => {
@@ -1121,6 +1121,19 @@ test("mkpacket: --role rung1 builds one class-aimed loop and requires the struct
   const noTable = packet(dir, ["--band", "hard", "--role", "rung1"]);
   assert.equal(noTable.r.status, 2);
   assert.match(noTable.r.stderr, /a rung-1 packet needs the structural brief's mutant table/);
+});
+
+test("mkpacket: --role fix hands every fix round to a builder on another model, one class-aimed loop", () => {
+  const dir = lensRepo();
+  writeFileSync(join(dir, "task.md"), "TASK: fix the review findings.\nORACLE: today's behaviour\n| input | main |\n| null | 0 |\nARCHITECTURE: none (fixture)\n");
+  const { r, text } = packet(dir, ["--ref", "364", "--band", "hard", "--role", "fix"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(text, /5\. FIX BUILDER: another builder built this task and L0's review returned act-on findings/);
+  assert.match(text, /the menial runs go there: targeted tests, the mutant run, site sweeps/);
+  assert.deepEqual(lensesIn(text), ["standards + spec"], "one class-aimed loop, not the band's full lens set");
+  assert.match(text, /Loop 1 is this packet's one loop: standards \+ spec over the fix commits, aimed at the returned classes/);
+  assert.match(text, /Mutants: one per condition or branch of each returned class's rule/);
+  assert.match(text, /Probe: one probe child on this round's delta, targeted on the returned classes/);
 });
 
 test("mkpacket: rule 6 asks for the mutant table at every band, and for none where the ORACLE is none", () => {
