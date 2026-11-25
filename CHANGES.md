@@ -254,6 +254,12 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 - `tdd/SKILL.md`: a structural rule (import direction, a field's single writer, a symbol's absence) goes into the repo's linter or import-contract tool, never a test that parses source.
 - `retro/SKILL.md`: the retro cadence (monthly, when retro runs less often) runs the test-value axis over the whole suite and files the deletions as tickets.
 
+2026-11-25, from a retro over 24 hours of two chain lanes (evidence: of 13 FIX verdicts in one lane, about 9 were doc or docstring claims while the code was already accepted; one task's production change was accepted at its first review and then spent 4 reviews, a rung-1 builder and a takeover on inherited sentences in touched paragraphs, and L0's own docs fold then landed at the next review with no findings; rung 1 on the builder's model repeated the class in 3 of 5 tasks, while the takeover landed 3 of 4; a medium ticket's L0-written ORACLE missed a caller set a planner sweep finds; one medium unit landed before its architecture pass).
+
+- `CHAIN.md` step 4.4: prose never climbs the ladder. A review judges only the doc, docstring and comment sentences a range adds or changes; inherited sentences left byte-identical are out of scope and a false one is a follow-up. When the code is accepted and the findings are prose only, L0 writes the text as a fold, and the next review is scoped to it. Rule 7 names that fold as L0's one writing exception.
+- `CHAIN.md` step 4.4: rung 1's fresh builder runs on the rung-1 model workflow.md names, default the builder's model; `setup/templates/workflow.md` gains the `rung-1 builder` model row.
+- `CHAIN.md` step 2: a medium ticket gets a planner-written plan, still with no approval wait, when workflow.md's new `Medium planner` setting matches it.
+
 ## Lost on purpose
 
 - Direct slash entry to `/architect`, `/interrogate`, `/blast-radius`, `/how`, `/why`, `/swarm`, `/arena`, `/figure-it-out`, `/correct`, `/benchmark-checklist`, `/statechart`. Reach them through their host skill's mode or a `rigor` route.

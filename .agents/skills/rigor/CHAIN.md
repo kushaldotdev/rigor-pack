@@ -49,7 +49,7 @@ Every setting (models per role, caps, attempts, context ceilings, push rule, rev
    | Band | Rule |
    |---|---|
    | easy | Just do it |
-   | medium | Post a short plan comment, then go on |
+   | medium | Post a short plan comment, then go on; a planner writes it when workflow.md's `Medium planner` setting matches the ticket (no approval wait) |
    | hard | A planner posts the plan; park until it is approved (approval mode: workflow.md) |
    | critical | As hard, and L0 reads every line of every commit |
 
@@ -90,7 +90,8 @@ Every setting (models per role, caps, attempts, context ceilings, push rule, rev
       - **Open at cap.** A self-review item under `## Open at cap` is a nit (waits, handoff) or a should-fix or blocking item: an act-on finding of that round, counted against the attempts, its class returning afterwards a repeat. A behaviour bug in a high-risk area goes to the takeover at once.
       - **On the first repeat** (an act-on finding in a class an earlier round of this task fixed) stop plain fix rounds, whatever the count says. Before the next round L0 writes (a) a **scope ruling**: which shapes of the class are in scope, which unbounded ones (a guard on an arbitrary predicate) are nits; (b) the ORACLE restated as input shapes × caller configurations, crossed in full; (c) a **mutant table**: one mutant per condition or branch of the guard or rule in scope, each turned red by a test or ruled equivalent with the reason. Those three are the structural brief; the next round is rung 1. A finding the ruling calls a nit is recorded as one, not as a repeat.
       - **A test-only repeat is a nit**, filed as a follow-up ticket, when the reviewer states there is no production defect; it does not climb the ladder. A test gap over behaviour in a high-risk area still climbs.
-      - **Escalation ladder,** cheapest first: plain fix rounds to the same builder; then (1) **rung 1**, a **fresh** builder on the same model with a rung-1 packet (`mkpacket.mjs --role rung1`: the structural brief the task file carries, its mutant table, one self-review loop aimed at the repeated class over the task range, not a full build packet); then (2) the takeover role, for at most its takeover rounds; then park. Early moves: a returned class goes to rung 1 at once; rung 1 drawing it again, or the builder rounds used up, goes to the takeover; a builder at its context ceiling in a high-risk task goes straight there.
+      - **Prose never climbs the ladder.** A review judges only the doc, docstring and comment sentences the range adds or changes; an inherited sentence the range leaves byte-identical is out of scope, and a false one is a follow-up ticket. When the code is accepted and the act-on findings are prose only, L0 writes that text itself as a fold (or the running takeover does), and the next review is scoped to the changed sentences.
+      - **Escalation ladder,** cheapest first: plain fix rounds to the same builder; then (1) **rung 1**, a **fresh** builder on workflow.md's rung-1 model (default the builder's model) with a rung-1 packet (`mkpacket.mjs --role rung1`: the structural brief the task file carries, its mutant table, one self-review loop aimed at the repeated class over the task range, not a full build packet); then (2) the takeover role, for at most its takeover rounds; then park. Early moves: a returned class goes to rung 1 at once; rung 1 drawing it again, or the builder rounds used up, goes to the takeover; a builder at its context ceiling in a high-risk task goes straight there.
       - **State the failing case and the constraint; never prescribe the design.** A re-brief that dictates the fix makes L0 the author and skips the builder's own review. If only one design can work, that is a plan change: record it in the ticket and say so.
    5. **Takeover** (the ladder's last rung, or `context ceiling`, `beyond the model`, `owner`): record its reason in the trail in one word or two (`same class twice`, `attempts used`) and the rungs already climbed. Then the takeover role from workflow.md, briefed with a `mkpacket.mjs --role takeover` packet (no delegation, the in-turn wait kept), every rejected attempt, every review and the failure pattern. Review its commit like any other.
    6. Small leftovers from a review (a one-line doc or comment fix) ride the next packet.
@@ -111,7 +112,7 @@ Every setting (models per role, caps, attempts, context ceilings, push rule, rev
 4. **The builder reviews its own work first** (packet rule 6), into `<wt>/tmp/cr-<ticket>-<task>.md`, act-on findings fixed. L0 rejects a report without that file.
 5. **The full suite runs once per ticket, on the staged squash** (the gate), at every band. Builders and their children run targeted tests and the cheap gate checks only, unless a task line asks for it, and then only on a commit whose self-review act-on list is empty. The cheap checks (`docs/agents/packet-rules.md` → Check commands) run before hand-back at every band.
 6. **Shared-worktree writers keep to their own paths:** lint, format and fix commands on their own files only, commits with `git commit -- <paths>`. Never amend or rewrite history. Delete only your own scratch. L0 names the other writer in both packets.
-7. **L0 orchestrates; builders work.** Investigation, code, tests and prose go to a builder or scout.
+7. **L0 orchestrates; builders work.** Investigation, code, tests and prose go to a builder or scout; the one exception is the prose fold of step 4.4.
 
 ## Refute wave and settled decisions
 
