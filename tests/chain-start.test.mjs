@@ -60,3 +60,12 @@ test("chain-section ignores a heading inside a code fence", () => {
   assert.match(r.stdout, /## Commits/);
   assert.doesNotMatch(r.stdout, /The builder packet/);
 });
+
+test("CHAIN.md names the project's gate for the proof steps and the review preparation, harness-neutrally", () => {
+  const check = section("The loop for one ticket", "4.2").stdout;
+  assert.match(check, /Where workflow\.md names a gate that runs these, records the self-review's findings rows and prints one digest, L0 reads the digest instead of rerunning them/);
+  const review = section("The loop for one ticket", "4.3").stdout;
+  assert.match(review, /Where workflow\.md names a gate that prepares or launches reviews, it runs the round cap, fills the briefs[\s\S]*?L0 reads the availability record and hands the gate the result, launches any fallback reviewer itself, and rules on the digest/);
+  assert.match(review, /a gate that prepares the briefs does it/);
+  assert.doesNotMatch(chain, /paseo|kalgo/i);
+});
