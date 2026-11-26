@@ -41,6 +41,13 @@ WHO RUNS A LENS
   runs every attack itself. Where a lens body calls for several adversaries and the child cannot
   start children, it plays each adversary in turn. A refactor that keeps behaviour, and every easy
   or medium task, never gets a probe: its read-only lenses are the whole self-review.
+- The mock review: the final loop also runs one more read-only child, started with the file
+  `lens-brief.mjs --mock-review --reviewer-template <the project's external reviewer template>
+  --findings <the task's findings file> --loop <n>` writes. It runs that template over the whole
+  task range as the external reviewer will, and records what it finds as `source=self` rows of the
+  findings file (`findings.mjs add`). A row it adds is an act-on finding of this loop like any
+  other; fix it or leave it open under `## Open at cap`. A project with no external reviewer
+  template runs no mock review.
 - After the probe, a fix it causes gets a read-only delta review (a loop by the rules above),
   never a second probe.
 - No child agents: run each lens yourself, in the packet's order, reading its body in full first,
@@ -94,6 +101,9 @@ WHAT EVERY CHILD GETS (the brief file lens-brief.mjs writes holds all of it)
   A child briefed from your summary of a lens has not run it.
 - The standards + spec child (and the probe) also gets the packet's ARCHITECTURE RULES section,
   verbatim: the skill text it quotes is the checklist, so the child needs no other file for it.
+- The standards + spec child also gets the code-review skill's Test value section, verbatim (it
+  never reads that skill file), and the packet's REVIEW CLASSES section, when there is one: it
+  answers each class present or absent, with the grep or run that shows it.
 - The task's ORACLE section, verbatim; the probe also gets the PROJECT RULES section on running
   tests in isolation (it needs it to run anything).
 - Never your account of what the change does. The child judges the work against the ORACLE and
@@ -115,6 +125,9 @@ WHAT COUNTS AS A FINDING
   refactor keeps behaviour may stand on the cited lines plus the existing tests that cover them,
   each named. Rerun a claim a child disputes before you count or dismiss it.
 - Name each finding's class, then look for its siblings before you fix (packet rule 12).
+- Every finding is also a row of the task's findings file (`findings.mjs add --source self`):
+  kind prod, test or prose; prod_defect yes or no; a repro command on a blocking or should-fix
+  prod or test row. An item under `## Open at cap` is an open row.
 
 A FIX ROUND AFTER A REVIEW (packet rule 12: L0's review, or any re-brief with findings)
 - One loop, aimed at the finding's class, not the whole method again. First fix the class

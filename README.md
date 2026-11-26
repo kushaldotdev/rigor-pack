@@ -166,13 +166,13 @@ flowchart TD
   P["L0 picks the next ticket in order<br/>halt check by band: easy go · medium post a plan ·<br/>hard and critical park until the plan is approved"] --> O["Task block per task: fence, ORACLE, required test,<br/>'Earlier reviews found' classes"]
   O --> K["mkpacket builds the packet: task, standing orders, pack rules, project rules<br/>(exits 2 on a stale base, a task with no ORACLE,<br/>or a hard or critical task with no ARCHITECTURE)"]
   K --> I["L1 implements: red test from the ORACLE, then the fix<br/>(differential against the base for a today's-behaviour table)"]
-  I --> SR["L1 self-review: loop 1, one read-only child per lens over the whole range<br/>later loops: the fix delta only, standards + spec plus the lenses it answers<br/>hard or critical behaviour change: one time-boxed probe child<br/>runs blast radius and interrogate attacks once, on the final loop"]
+  I --> SR["L1 self-review: loop 1, one read-only child per lens over the whole range<br/>later loops: the fix delta only, standards + spec plus the lenses it answers<br/>hard or critical behaviour change: one time-boxed probe child<br/>runs blast radius and interrogate attacks once, on the final loop<br/>final loop: one mock-review child runs the project's reviewer template, rows to the findings file"]
   SR --> R["L1 reports the range, the red and green output, the self-review file"]
   R --> C["L0 checks the report: reruns red on the base and green on the tip,<br/>reads the self-review file, counts child calls"]
   C --> RV["L0 review, sized by the task's band and risk (hard, critical, high-risk, or a medium behaviour change:<br/>reviewers A and B on the same tip, one fix round for both): each act-on finding gets a class"]
   RV -- "act on" --> FX["Fix round to the same implementer: name the class,<br/>list every site or input shape, fix the list, one test over it,<br/>one self-review loop aimed at the class"]
   FX --> RV
-  RV -- "same class a second time,<br/>or rounds used up" --> TK["Escalation ladder with a structural brief and mutant table:<br/>fresh implementer, then the takeover role, then park"]
+  RV -- "same class a second time,<br/>or rounds used up" --> TK["Ladder by finding kind (prose: fold; test: builder, fix-round builder, accept the gap;<br/>prod: builder, fix-round builder, structural brief, one takeover, park)"]
   TK --> RV
   RV -- accepted --> N{"more tasks?"}
   N -- yes --> O
@@ -184,7 +184,7 @@ flowchart TD
 What keeps a chain from going in circles:
 
 - **The ORACLE.** Every task block says what right looks like in a form a test can check: today's behaviour per input shape, a guard's input forms, one observable scenario, or the claims to run. It is text the planner or L0 writes, not an agent. The implementer turns it into tests and the reviewers judge against it.
-- **Fix the class, not the case.** A fix round covers every site or input shape of the finding's class. A second finding in a class already fixed once ends the plain rounds: a fresh implementer gets a structural brief with a mutant table, then the takeover role, then the task parks. A cross-ticket class ledger feeds the chain's most frequent classes into every packet.
+- **Fix the class, not the case.** A fix round covers every site or input shape of the finding's class. Each finding has a kind (prod, test, prose) in a per-task findings file, and the ladder follows the kind: only a prod finding that survives three rounds, the third under a structural brief with a mutant table, reaches the one takeover round before the task parks. A cross-ticket class ledger feeds the chain's most frequent classes into every packet.
 - **L0 states the failing case, never the design.** A fix L0 dictates skips the implementer's own review.
 - **Findings travel.** The class of every act-on finding goes into the later and sibling task packets of the ticket.
 - **Proof, not summary.** L0 reruns red and green itself, and a probe child's finding counts only with its command and output.

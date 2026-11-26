@@ -38,7 +38,7 @@ Where a chain run differs from `## Authority` above. Every number here is a sett
 - Concurrency caps: `<n>` builders and their one L1 coordinator per task, `<n>` ticket worktrees, `<n>` reviewer sessions at once
 - Context ceilings: coordinator `<n>k` soft and `<n>k` hard (default ~150k and ~200k; past the soft limit L0 hands the task to a fresh L1 at the next fix-round boundary, which adopts the running builder), implementation `<n>k` (the first build plus its self-review; planners size tasks to it), review fix rounds `<n>k` (the same builder keeps fixing review findings under it; past it, a fresh builder), lens child `<n>k` (default ~150k; a self-review lens child gets later loops' deltas as follow-ups under it), long session `<n>k`
 - Medium planner: `<none | the medium tickets that get a planner-written plan, e.g. high-risk area, several tasks, more than one module>` <!-- rigor/CHAIN.md step 2 band table; the plan still waits for no approval -->
-- Attempts per band: easy and medium `4` builder rounds (build, fix 1, fix 2, a fresh builder) and `2` takeover rounds, at most `6` L0 reviews; hard, critical or a high-risk area `3` (build, fix 1, a fresh builder) and `2`, at most `5`; then park the task in gates <!-- pack defaults: rigor/CHAIN.md step 4.4 -->
+- Attempts per band: every band `1` takeover round per ticket, at most `4` L0 review rounds, the ladder by finding kind (rigor/CHAIN.md step 4.4); then park the task in gates <!-- pack defaults: rigor/CHAIN.md step 4.4 -->
 - Parallel tasks: each in its own worktree, `<command>` from the ticket branch <!-- rigor/CHAIN.md step 4; a shared worktree only when the caps leave no choice -->
 - Lanes: `1` <!-- or n: each lane its own L0 session on disjoint session-plan rows marked with its lane (rigor/CHAIN.md → Lanes) -->
 - Solo band: `hard` <!-- or: critical, or none. A ticket at or above it runs alone in its own session -->
@@ -74,8 +74,7 @@ Where a chain run differs from `## Authority` above. Every number here is a sett
 | reviewer fallback | none | |
 | planner | `<provider/model>` | `<level>` <!-- the strongest model: every planner, and the critical plan review --> |
 | plan reviewer | `<provider/model>` | `<level>` <!-- hard tickets: the L2 builder model; on REGRESSED, or disagreement with the plan on an owner or a seam, the review runs again on the planner role --> |
-| fix-round builder | `<none | provider/model>` | `<level>` <!-- none: fix rounds stay with the builder; a model: the first review with act-on findings hands every fix round to it (rigor/CHAIN.md step 4.4) --> |
-| rung-1 builder | `<provider/model>` | `<level>` <!-- the fresh builder of ladder rung 1 (rigor/CHAIN.md step 4.4); default the builder's model --> |
+| fix-round builder | `<none | provider/model>` | `<level>` <!-- none: fix rounds stay with the builder; a model: the first review with act-on findings of a kind that reaches it hands every fix round to it (rigor/CHAIN.md step 4.4) --> |
 | takeover | `<provider/model>` | `<level>` |
 | verify driver | `<provider/model>` | `<level>` |
 

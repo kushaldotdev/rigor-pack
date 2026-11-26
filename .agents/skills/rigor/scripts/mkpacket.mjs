@@ -2,11 +2,14 @@
 // Build an implementer packet: task text + chain preferences + pack rules + project rules.
 //   node mkpacket.mjs --slug S --wt W --base B --branch BR --task FILE --out FILE
 //                     [--ref R] [--task-id T] [--band B] [--kind K] [--deliverables A,B]
-//                     [--change behaviour|refactor] [--role implementer|takeover|rung1|fix]
-//                     [--l1-id ID] [--project-rules FILE] [--repo DIR]
+//                     [--change behaviour|refactor] [--role implementer|takeover|fix]
+//                     [--l1-id ID] [--project-rules FILE] [--repo DIR] [--findings FILE]
 // --repo (default cwd) supplies .audit/<slug>.preferences.md (required),
 // docs/agents/packet-rules.md (used when --project-rules is absent) and
 // docs/agents/workflow.md (read for the "Self-review lenses" line when --band is given).
+// --findings FILE (role fix): the task's findings file (findings.mjs); `findings.mjs open` runs on it and its
+// open rows are pasted verbatim at the end of the TASK block. Every packet also names the task's findings file
+// ({wt}/tmp/findings-<ticket>-<task>.tsv) as the place self-review rows go.
 // <ref> is a tracker issue number ("364") or a unit id ("U2").
 // <task-id> names the task inside the ticket ("T2", default "T1"); it fills {task}, so the
 // self-review file {wt}/tmp/cr-{ticket}-{task}.md is one per task.
@@ -76,10 +79,10 @@
 // says to ask at the report.
 // <role> fix builds the packet for the fix-round builder (CHAIN.md step 4.4): the review's findings in the
 // TASK block, one standards + spec loop over the fix commits aimed at the returned classes, menial runs
-// to the project's helper route. <role> rung1 builds a fresh implementer's rung-1 packet (CHAIN.md step 4.4) instead of a full build
-// packet: the structural brief the task file carries, the mutant table, and one self-review loop
-// aimed at the repeated class. Rule 6's briefs are then that one loop's: a single standards + spec
-// child over the task range with the class sweep, plus the targeted probe when the task gets one.
+// to the project's helper route. Rule 6's briefs are then that one loop's: a single standards + spec
+// child over the task range with the class sweep, plus the targeted probe when the task gets one. A
+// third round of a prod finding carries L0's structural brief (scope ruling, ORACLE crossed, mutant
+// table) in the task file.
 // The task file must carry an ORACLE section (a line starting "ORACLE", optionally a markdown
 // heading): what right looks like, as CHAIN.md -> The builder packet says. Without one the
 // build exits 2: a builder with no oracle optimises the rules it can check.
@@ -201,9 +204,8 @@ if (!KINDS.includes(kind)) die(`--kind must be one of ${KINDS.join(", ")}: ${kin
 const change = args.change ?? "behaviour";
 if (!CHANGES.includes(change)) die(`--change must be one of ${CHANGES.join(", ")}: ${change}`);
 const TOP = ["hard", "critical"];
-const rung1 = args.role === "rung1";
 const fixRole = args.role === "fix";
-const oneLoop = rung1 || fixRole; // both run one class-aimed loop, not the band's full lens set
+const oneLoop = fixRole; // one class-aimed loop, not the band's full lens set
 const ROLES = {
   implementer: `DELEGATE by size. The TASK line says "small change: you edit" or "delegate". Small change:
    edit it yourself, no worker. Delegate: if your harness has child agents, a worker writes the red
@@ -215,13 +217,6 @@ const ROLES = {
    and the failure pattern. Do the work yourself, with no worker or scout; your self-review (rule 6)
    still starts its children. Load your harness's subagent policy first, if the PROJECT RULES name
    one.`,
-  rung1: `RUNG 1: this task's class came back after an earlier round fixed it, so this is not a fresh
-   build. The TASK block carries the structural brief (the scope ruling, the ORACLE crossed in full
-   and the mutant table) and this packet's self-review is that round's one loop, aimed at the
-   repeated class, not a full build review. Make every code and prose edit yourself. When the
-   PROJECT RULES name a helper route, the menial runs go there: targeted tests, the mutant run, site
-   sweeps and your self-review's child (rule 6); otherwise run them yourself. Load your harness's
-   subagent policy first, if the PROJECT RULES name one.`,
   fix: `FIX BUILDER: another builder built this task and L0's review returned act-on findings; the
    TASK block lists them with their classes and the review file, and you now own every fix round
    of this task. Make every code and prose edit yourself. When the PROJECT RULES name a helper
@@ -236,12 +231,6 @@ if (!(role in ROLES)) die(`--role must be one of ${Object.keys(ROLES).join(", ")
 // environment fallback: this process runs as the packet's builder or as L0, never as L1.
 const l1Id = args["l1-id"] ?? "";
 if (l1Id && !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(l1Id)) die(`--l1-id must be an agent id: ${l1Id}`);
-// A rung-1 packet is one class-aimed loop, so the mutant table and the structural brief it carries
-// are the task file's own; a build packet names the full lens set.
-if (rung1 && !/^##\s*Mutants\b/m.test(task) && !/^\s*(?:\*\*)?MUTANT TABLE\b/m.test(task)) {
-  die(`${args.task}: a rung-1 packet needs the structural brief's mutant table (a "## Mutants" section): CHAIN.md step 4.4`);
-}
-
 // The task's ARCHITECTURE section: from its label line to the next heading or capitalised label.
 function architectureOf(text) {
   const lines = text.split("\n");
@@ -311,7 +300,7 @@ if (kind === "assessment" && !oneLoop) lenses.add("interrogate");
 const required = Object.keys(LENSES).filter((k) => lenses.has(k));
 const deliverables = (args.deliverables ?? "").split(",").map((d) => d.trim()).filter(Boolean).join(", ") || "none";
 const PROBE = new Set(["blast-radius", "interrogate"]); // lenses the final-loop probe runs
-// A rung-1 packet's probe is aimed at the repeated class, so it does not depend on a band lens.
+// A fix packet's probe is aimed at the returned classes, so it does not depend on a band lens.
 const probed = oneLoop ? [] : required.filter((k) => PROBE.has(k));
 const probeNone = !probed.length ? (oneLoop ? "none: this packet's loop is the class-aimed one" : "none: no lens this task requires runs as a probe")
   : !TOP.includes(band) ? `none: ${band === undefined ? "a band-less" : band === "easy" ? "an easy" : `a ${band}`} task keeps read-only lenses on every loop`
@@ -327,7 +316,6 @@ const archRules = archRaw === null ? null : expand(archRaw);
 const projBody = archRules === null ? proj : proj.replace(ARCH, "## Architecture rules\n\nInlined above as ARCHITECTURE RULES.\n\n");
 
 const fixLoop = "Loop 1 is this packet's one loop: standards + spec over the fix commits, aimed at the returned classes the TASK block names, sweeping the whole task range for every site or input shape of each. No other lens runs, and there is no second loop: fix what it finds in the same round or list it under `## Open at cap`.";
-const rung1Loop = "Loop 1 is this packet's one loop: standards + spec over the whole task range, aimed at the repeated class named in the TASK block's structural brief, sweeping the range for every site or input shape of it. No other lens runs, and there is no second loop: fix what it finds in the same round or list it under `## Open at cap`.";
 // Whether the mutant table is due, and what it covers (CHAIN.md step 4.4, self-review method).
 const oracleSection = task.match(/^\s*(?:#+\s*)?(?:\*\*)?ORACLE\b[^\n]*/m)?.[0] ?? "";
 const mutants = /^\s*(?:#+\s*)?(?:\*\*)?ORACLE(?:\*\*)?\s*:?\s*none\b/i.test(oracleSection) && change !== "refactor"
@@ -356,10 +344,8 @@ const vars = {
   rigor: resolve(script, ".."), // the rigor skill this packet was built from, so an older worktree's copy is never used
   lens_check: lensCheck(),
   lenses: required.map((k) => LENSES[k]).join("; "),
-  loop: rung1 ? rung1Loop : fixRole ? fixLoop : "Loop 1 runs every lens over the whole range; each later loop reviews only the fix commits since the previous loop.",
-  mutants: rung1
-    ? `one per row of the mutant table in the TASK block's structural brief; a survivor is a finding of this round (${mutants})`
-    : fixRole ? `one per condition or branch of each returned class's rule, and the ORACLE rows it touches (${mutants})` : mutants,
+  loop: fixRole ? fixLoop : "Loop 1 runs every lens over the whole range; each later loop reviews only the fix commits since the previous loop.",
+  mutants: fixRole ? `one per condition or branch of each returned class's rule, and the ORACLE rows it touches (${mutants})` : mutants,
   pre_run: preRun
     ? `\`${preRun}\` (workflow.md → Pre-run command)`
     : "none (workflow.md names no Pre-run command)",
@@ -369,7 +355,7 @@ const vars = {
     return `   - Lens: ${name}. Read ${args.wt}/.agents/skills/code-review/references/${body} in full first, then review ${args.base}..HEAD in ${args.wt} and every deliverable the task names: ${deliverables}. Read-only: edit nothing, run nothing that writes.`;
   }).join("\n"),
   probe: oneLoop
-    ? `one probe child on this round's delta, targeted on the ${fixRole ? "returned classes" : "repeated class"}: start it with the file lens-brief.mjs --fix-round writes (one --class per class the TASK block names), within the probe limits in templates/self-review.txt.`
+    ? `one probe child on this round's delta, targeted on the returned classes: start it with the file lens-brief.mjs --fix-round writes (one --class per class the TASK block names), within the probe limits in templates/self-review.txt.`
     : probeNone ?? `one probe child, once, on the final loop only (the read-only lenses came back with an empty act-on list), started with the file lens-brief.mjs --probe writes (this brief verbatim plus the ORACLE, the ARCHITECTURE RULES and the PROJECT RULES on tests in isolation):
    - Probe, final loop, once. ${probed.map((k) => `Lens: ${BODIES[k][0]}.`).join(" ")} Read ${probed.map((k) => `${args.wt}/.agents/skills/code-review/references/${BODIES[k][1]}`).join(" and ")} in full first, then attack HEAD (range ${args.base}..HEAD, deliverables: ${deliverables}) in a throwaway copy under ${args.wt}/tmp/probe/; never edit ${args.wt}. Run every attack yourself and report each finding with its command and output; a finding with no run is "unproven". Limits: 15 minutes of attacks; at most 5 attacks, picked from the ORACLE rows by risk; a mutant table only if the ORACLE asks for one; targeted test files by path only, never the whole suite or a runner call without a test path; foreground commands under \`timeout\`, no \`sleep\` polling; one container pair, removed before you report. Budget: 25 minutes wall time in all; past 20 minutes, stop and report what ran, listing the rest as "not run". Never ask to be resumed.`,
 };
@@ -388,10 +374,17 @@ if (ref && /^\d+$/.test(ref)) { // tracker issue
 
 vars.briefs = `${args.wt}/tmp/lens-briefs-${vars.ticket}-${vars.task}`;
 vars.cr = `${args.wt}/tmp/cr-${vars.ticket}-${vars.task}.md`;
+vars.findings = `${args.wt}/tmp/findings-${vars.ticket}-${vars.task}.tsv`;
 
 const sub = (text) => text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
 
-const body = sub(task);
+let body = sub(task);
+if (args.findings) {
+  if (!fixRole) die("--findings goes with --role fix");
+  const open = spawnSync(process.execPath, [join(script, "findings.mjs"), "open", args.findings], { encoding: "utf8" });
+  if (open.status !== 0) die(`findings.mjs open ${args.findings} failed: ${(open.stderr || "").trim()}`);
+  body += `\n\nOPEN FINDINGS (verbatim from ${args.findings}, the task's findings file; fix each, and the review answers each id again):\n${open.stdout.trimEnd()}`;
+}
 const archBlock = archRules === null
   ? "none in the project rules: the ARCHITECTURE block items in rule 6 are the checklist."
   : `the project's checklist, inlined here so no other file is needed for it; a file it names is background reading, not a precondition:\n${sub(archRules)}`;

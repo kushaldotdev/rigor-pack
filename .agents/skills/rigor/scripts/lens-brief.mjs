@@ -5,6 +5,7 @@
 //   node lens-brief.mjs --packet <packet.md> --out-dir <dir> --loop <n> --since <rev> [--lenses <a,b>]
 //   node lens-brief.mjs --packet <packet.md> --out-dir <dir> --fix-round --since <rev> --class <text>...
 //   node lens-brief.mjs --packet <packet.md> --out-dir <dir> --probe
+//   node lens-brief.mjs --packet <packet.md> --out-dir <dir> --mock-review --reviewer-template <file> --findings <file> --loop <n>
 // The packet is mkpacket.mjs output. Its rule 6 names the required lenses ("with these lenses: ...")
 // and carries one "- Lens: <name>. Read <body> in full first, ..." brief per lens and, when the task
 // gets one, a "- Probe, final loop, once. ..." brief.
@@ -19,26 +20,33 @@
 // packet's base..HEAD), plus, when the packet gives the task a probe, one probe brief targeted on
 // the same classes.
 // --probe: the final loop's probe brief, the packet's own.
+// --mock-review: the final loop's extra read-only child, run once beside the lenses. It runs the project's
+// external reviewer template (--reviewer-template, the file the delegator fills for L0's reviewers) over the
+// task range (the packet's base..HEAD) as if it were that reviewer, and records what it finds with
+// `findings.mjs add --source self --round <--loop>` on --findings (the only write it makes).
 // Every brief, delta or not, names its lens body by path, so a child's text always carries it. Each
 // file appends, verbatim from the packet: the task's ORACLE section; for standards + spec and the
-// probe, the ARCHITECTURE RULES section; for the probe, the PROJECT RULES "## Tests in isolation"
-// section. A packet with no ORACLE section exits 2.
+// probe, the ARCHITECTURE RULES section; for standards + spec, also the code-review SKILL.md "Test value"
+// section (read from ../../code-review/SKILL.md; a missing one exits 2) and, when the packet has one, its
+// REVIEW CLASSES section, each class to be answered present or absent with a grep or run as evidence;
+// for the probe, the PROJECT RULES "## Tests in isolation" section. A packet with no ORACLE section exits 2.
 // Files are <out-dir>/<mode>-<lens>.txt (mode loop<n>, fix-round or probe; lens standards-spec,
 // blast-radius, interrogate or probe); the directory is created, an existing file is replaced. Prints
 // one written path per line. Exits 2 on misuse or a packet it cannot read.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const die = (m) => { console.error(`lens-brief: ${m}`); process.exit(2); };
 const args = { class: [] };
-const FLAGS = new Set(["fix-round", "probe"]);
+const FLAGS = new Set(["fix-round", "probe", "mock-review"]);
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (!a.startsWith("--")) die(`unexpected argument ${a}`);
   const k = a.slice(2);
   if (FLAGS.has(k)) { args[k] = true; continue; }
-  if (!["packet", "out-dir", "loop", "since", "lenses", "class"].includes(k)) die(`unknown option ${a}`);
+  if (!["packet", "out-dir", "loop", "since", "lenses", "class", "reviewer-template", "findings"].includes(k)) die(`unknown option ${a}`);
   const v = argv[i + 1];
   if (v === undefined || v.startsWith("--")) die(`${a} needs a value`);
   if (k === "class") args.class.push(v); else args[k] = v;
@@ -46,11 +54,15 @@ for (let i = 0; i < argv.length; i++) {
 }
 for (const k of ["packet", "out-dir"]) if (!args[k]) die(`--${k} is required`);
 if (!existsSync(args.packet)) die(`no such file: ${args.packet}`);
-const modes = [args["fix-round"], args.probe, args.loop !== undefined].filter(Boolean).length;
-if (modes > 1) die("--loop, --fix-round and --probe are exclusive");
+const modes = [args["fix-round"], args.probe, args["mock-review"] ? true : args.loop !== undefined].filter(Boolean).length;
+if (modes > 1) die("--loop, --fix-round, --probe and --mock-review are exclusive (--mock-review takes --loop as its round number)");
+if (args["mock-review"]) {
+  for (const k of ["reviewer-template", "findings", "loop"]) if (!args[k]) die(`--mock-review needs --${k}`);
+  if (!existsSync(args["reviewer-template"])) die(`no such file: ${args["reviewer-template"]}`);
+} else if (args["reviewer-template"] || args.findings) die("--reviewer-template and --findings go with --mock-review");
 const loop = args.loop === undefined ? 1 : Number(args.loop);
 if (!Number.isInteger(loop) || loop < 1) die(`--loop must be a whole number from 1: ${args.loop}`);
-const delta = args["fix-round"] || loop > 1;
+const delta = args["fix-round"] || (loop > 1 && !args["mock-review"]);
 if (delta && !args.since) die(`${args["fix-round"] ? "--fix-round" : `--loop ${loop}`} needs --since <rev>`);
 if (!delta && args.since) die("--since goes with --loop <n> (n >= 2) or --fix-round");
 if (args.lenses && !(loop > 1)) die("--lenses goes with --loop <n> (n >= 2)");
@@ -102,9 +114,22 @@ function deltaBrief(lens, label, what) {
   return `Lens: ${lens}. ${label}. Read ${bodyOf(lens)} in full first (again, if it has left your context), then review only ${args.since}..HEAD in ${wt}: ${what} The findings and earlier loops are in ${crFile}. For each finding the delta answers, check it is fixed at every site of its class; then look for what the delta newly lets through, in it and in every consumer of a value, default or rule it moves. Deliverables the delta touches, from: ${deliverables}. ${READ_ONLY}`;
 }
 
+// The code-review skill's "Test value" section, which a pi lens child otherwise never reads.
+const TESTVALUE = (() => {
+  const file = fileURLToPath(new URL("../../code-review/SKILL.md", import.meta.url));
+  if (!existsSync(file)) die(`no code-review skill at ${file}: the Test value section cannot be pasted`);
+  const m = readFileSync(file, "utf8").match(/^## Test value\n[\s\S]*?(?=^## |(?![\s\S]))/m);
+  if (!m) die(`${file} has no "## Test value" section`);
+  return m[0].trim();
+})();
+const CLASSES = packet.match(/REVIEW CLASSES \([^\n]*\n(?:- [^\n]*\n?)+/)?.[0].trim() ?? null;
+
 const out = []; // [file key, brief, extras]
-const extras = (lens) => (lens === "standards + spec" ? ["oracle", "arch"] : ["oracle"]);
-if (args.probe) {
+const extras = (lens) => (lens === "standards + spec" ? ["oracle", "arch", "testvalue", "classes"] : ["oracle"]);
+if (args["mock-review"]) {
+  const base = briefs[required[0]].match(/then review (\S+)\.\.HEAD in /)?.[1] ?? die(`${args.packet}: the lens brief names no task base`);
+  out.push(["mock-review", `Mock review, final loop ${loop}, once. You play the project's external reviewer: read ${args["reviewer-template"]} in full and follow it as written, with its placeholders filled for this task: range ${base}..HEAD in ${wt}, the task's ORACLE below, deliverables from: ${deliverables}. Judge the whole task range, standards and spec axes both, the way the external reviewer will. Write nothing in ${wt}. End your review with the rows its FINDINGS block asks for (tab-separated F rows, or "FINDINGS: none"), save that block to a file under ${wt}/tmp/, and record it with \`node <pack>/scripts/findings.mjs add ${args.findings} --round ${loop} --source self --from <that file>\`, the one write you make; a row that command rejects is corrected and added again. Every row carries the command you ran as its repro and evidence.`, ["oracle", "classes"]]);
+} else if (args.probe) {
   if (!probeLine) die(`${args.packet}: this task gets no probe (rule 6 says why)`);
   out.push(["probe-probe", probeLine, ["oracle", "arch", "tests"]]);
 } else if (args["fix-round"]) {
@@ -139,10 +164,12 @@ const SECTION = {
   oracle: `The task's ORACLE section, verbatim from the packet:\n${ORACLE}`,
   arch: `The packet's ARCHITECTURE RULES section, verbatim:\n${ARCH}`,
   tests: `The PROJECT RULES on tests in isolation, verbatim:\n${TESTS}`,
+  testvalue: `Judge every test the range adds or changes by the code-review skill's Test value section, verbatim; a test that falls in a row is a finding on its line:\n${TESTVALUE}`,
+  classes: CLASSES && `Answer each REVIEW CLASS below present or absent in your range, with the grep or run that shows it; a present one is a finding:\n${CLASSES}`,
 };
 mkdirSync(args["out-dir"], { recursive: true });
 for (const [key, brief, add] of out) {
   const file = join(args["out-dir"], `${key}.txt`);
-  writeFileSync(file, [brief, "Never read any .env file.", ...add.map((a) => SECTION[a])].join("\n\n") + "\n");
+  writeFileSync(file, [brief, "Never read any .env file.", ...add.map((a) => SECTION[a]).filter(Boolean)].join("\n\n") + "\n");
   console.log(file);
 }

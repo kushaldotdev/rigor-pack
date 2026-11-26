@@ -52,6 +52,11 @@
      - ADRs: <each ADR for the area, kept or contradicted, or none apply>
      - Lint/contract output: <the import-contract or lint command and its result line>
    Fix every act-on finding and list fixed / deferred / rejected with reasons. Mutants: {mutants}.
+   Record every finding, and each item left under `## Open at cap`, as a row of the task's findings
+   file {findings} with `findings.mjs add --source self --round <loop>` (header of
+   {rigor}/scripts/findings.mjs; rows end in the cap items as `open`), so the external review sees
+   what you found and deferred. The standards + spec brief carries the Test value table and the
+   chain's frequent review classes: apply the table, and answer each class present or absent with a grep or run.
    Before you report, run
    `node {rigor}/scripts/review-file.mjs --packet {packet} {cr}` and report
    only when it exits 0. L0 checks that file has every lens above and the ARCHITECTURE block,

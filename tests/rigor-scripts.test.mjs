@@ -174,6 +174,22 @@ function packet(dir, extra = [], { wt = WT, base = BASE } = {}) {
   return { r, out, text: r.status === 0 ? readFileSync(out, "utf8") : "" };
 }
 
+test("mkpacket: names the task's findings file, and --role fix pastes the open rows verbatim", () => {
+  const dir = repo();
+  const base = packet(dir, ["--ref", "364", "--task-id", "T2"]);
+  assert.match(base.text, /findings\n?\s*file \S+\/tmp\/findings-364-t2\.tsv with `findings\.mjs add --source self/);
+  const f = join(dir, "findings.tsv");
+  const script = join(scripts, "findings.mjs");
+  assert.equal(spawnSync(process.execPath, [script, "init", f]).status, 0);
+  const add = spawnSync(process.execPath, [script, "add", f, "--round", "1", "--source", "review-A"], { input: "F\tblocking\tprod\tyes\ta.py:1\tguard gap\tclaim one\tran it\tpytest a\n" });
+  assert.equal(add.status, 0, add.stderr.toString());
+  const fix = packet(dir, ["--role", "fix", "--findings", f]);
+  assert.equal(fix.r.status, 0, fix.r.stderr);
+  assert.match(fix.text, /OPEN FINDINGS \(verbatim from [^)]*\)[^\n]*:\nid\tround\tsource[^\n]*\nf1\t1\treview-A\tblocking\tprod\tyes\ta\.py:1\tguard gap\tclaim one\tran it\tpytest a\topen/);
+  assert.equal(packet(dir, ["--findings", f]).r.status, 2, "--findings goes with --role fix");
+  assert.equal(packet(dir, ["--role", "fix", "--findings", join(dir, "none.tsv")]).r.status, 2);
+});
+
 test("mkpacket: digits ref is a tracker ticket", () => {
   const dir = repo();
   const { r, text, out } = packet(dir, ["--ref", "364"]);
@@ -602,7 +618,7 @@ test("mkpacket: --role takeover drops delegation and keeps the in-turn wait; a b
   }
   const bad = packet(repo(), ["--role", "boss"]);
   assert.equal(bad.r.status, 2);
-  assert.match(bad.r.stderr, /--role must be one of implementer, takeover, rung1, fix: boss/);
+  assert.match(bad.r.stderr, /--role must be one of implementer, takeover, fix: boss/);
 });
 
 test("packet rules: a shared-worktree writer lints, formats and commits only its own paths", () => {
@@ -614,7 +630,7 @@ test("packet rules: a shared-worktree writer lints, formats and commits only its
 test("CHAIN.md: parallel tasks, the first-repeat scope ruling and lanes; no landing overlap", () => {
   const chain = readFileSync(fileURLToPath(new URL("../.agents/skills/rigor/CHAIN.md", import.meta.url)), "utf8");
   assert.match(chain, /\*\*Per task, parallel by default\.\*\*[\s\S]*?own worktree on `fix\/<id>-<task>`[\s\S]*?in plan order/);
-  assert.match(chain, /\*\*On the first repeat\*\*[\s\S]*?\*\*scope ruling\*\*[\s\S]*?input shapes × caller configurations, crossed in full[\s\S]*?the next round is rung 1/);
+  assert.match(chain, /\*\*The structural brief\*\*[\s\S]*?\*\*scope ruling\*\*[\s\S]*?input shapes × caller configurations, crossed in full[\s\S]*?\*\*mutant table\*\*/);
   assert.ok(!/\*\*Overlap\.\*\*|landing overlap/.test(chain), "no landing overlap (dropped by the owner)");
   assert.match(chain, /`mkpacket\.mjs --role takeover`/);
   assert.match(chain, /## Lanes[\s\S]*?`\.audit\/<slug>\.lane-<x>\.\{handoff\.md,tsv,gates\.md\}`[\s\S]*?Closing a session closes only its own lane/);
@@ -808,6 +824,42 @@ test("lens-brief: loop 1 writes each lens's packet brief verbatim, with the ORAC
   assert.equal(brief(dir, ["--packet", out, "--loop", "1"]).status, 0, "--loop 1 is the default made explicit");
 });
 
+test("lens-brief: standards + spec gets the Test value table and the REVIEW CLASSES; other lenses get neither", () => {
+  const dir = lensRepo();
+  writeFileSync(join(dir, ".audit", `${SLUG}.classes.md`), "- unpinned consumer | #1 T1 r1 | swept readers\n- docs over-claim | #2 T1 r1 | narrowed\n");
+  const { r, out } = packet(dir, ["--ref", "364", "--band", "hard"]);
+  assert.equal(r.status, 0, r.stderr);
+  const skill = readFileSync(new URL("../.agents/skills/code-review/SKILL.md", import.meta.url), "utf8");
+  const table = skill.match(/^## Test value\n[\s\S]*?(?=^## )/m)[0].trim();
+  const check = (files) => {
+    const std = files.find(([f]) => /standards-spec/.test(f))[1];
+    assert.ok(std.includes(table), "the Test value section is pasted verbatim");
+    assert.match(std, /Answer each REVIEW CLASS below present or absent[\s\S]*- unpinned consumer \(1x\)/);
+    for (const [f, body] of files.filter(([f]) => !/standards-spec/.test(f))) assert.doesNotMatch(body, /Test value|REVIEW CLASS/, f);
+  };
+  check(readOut(brief(dir, ["--packet", out])));
+  check(readOut(brief(dir, ["--packet", out, "--loop", "2", "--since", "abc", "--lenses", "interrogate"])));
+  const fixRound = readOut(brief(dir, ["--packet", out, "--fix-round", "--since", "abc", "--class", "x"]));
+  assert.ok(fixRound.find(([f]) => f === "fix-round-standards-spec.txt")[1].includes(table));
+});
+
+test("lens-brief: --mock-review briefs a child to run the project's reviewer template and record self rows", () => {
+  const dir = lensRepo();
+  const { out } = packet(dir, ["--ref", "364", "--band", "hard"]);
+  const tpl = join(dir, "review-template.txt");
+  writeFileSync(tpl, "Reviewer brief.\n");
+  const findings = join(dir, "findings-364-T1.tsv");
+  const ok = brief(dir, ["--packet", out, "--mock-review", "--reviewer-template", tpl, "--findings", findings, "--loop", "3"]);
+  assert.equal(ok.status, 0, ok.stderr);
+  const [[name, body]] = readOut(ok);
+  assert.equal(name, "mock-review.txt");
+  assert.match(body, new RegExp(`read ${tpl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} in full[\\s\\S]*${WT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  assert.match(body, /findings\.mjs add \S+findings-364-T1\.tsv --round 3 --source self/);
+  assert.match(body, /ORACLE: today's behaviour/);
+  for (const bad of [["--mock-review"], ["--mock-review", "--reviewer-template", tpl, "--findings", findings], ["--mock-review", "--probe", "--reviewer-template", tpl, "--findings", findings, "--loop", "3"], ["--reviewer-template", tpl]])
+    assert.equal(brief(dir, ["--packet", out, ...bad]).status, 2, bad.join(" "));
+});
+
 test("lens-brief: a later loop reviews only the delta, standards + spec plus the named lenses, each naming its body", () => {
   const dir = lensRepo();
   const { out } = packet(dir, ["--ref", "364", "--band", "hard"]);
@@ -988,10 +1040,14 @@ test("CHAIN.md: the first build's self-review stops at the band's loop cap, and 
   assert.match(TPL("workflow.md"), /- Self-review loop cap: easy and medium `1` loop, hard and critical `3`/);
 });
 
-test("CHAIN.md: rung 1 is a class-aimed round, not a full build packet", () => {
+test("CHAIN.md: the ladder is by finding kind, with one takeover round and the findings file", () => {
   const chain = packFile("rigor/CHAIN.md");
-  assert.match(chain, /then \(1\) \*\*rung 1\*\*,[\s\S]*?`mkpacket\.mjs --role rung1`: the structural brief the task file carries, its mutant table, one self-review loop aimed at the repeated class over the task range, not a full build packet/);
-  assert.match(chain, /`--role rung1` builds the structural brief the task file carries, requires its mutant table/);
+  assert.match(chain, /at most \*\*one takeover round\*\*, in every band/);
+  assert.match(chain, /\| `prose` \| L0 fold[\s\S]*?\| `test` \| the same builder \| the fix-round builder[\s\S]*?never the takeover, high-risk areas included[\s\S]*?\| `prod` \|[\s\S]*?one takeover round, then park/);
+  assert.match(chain, /\*\*The findings file\.\*\*[\s\S]*?`findings\.mjs add`[\s\S]*?only `not-fixed` sets `repeat_of`/);
+  assert.match(chain, /\*\*Repro before a delta review\.\*\*[\s\S]*?`findings\.mjs repro/);
+  assert.doesNotMatch(chain, /rung 1|rung1|a fresh builder \|/);
+  assert.match(chain, /`--role fix --findings <findings file>`/);
 });
 
 test("CHAIN.md: the class sweep reaches consumers, and packet statements are claims to check", () => {
@@ -1103,24 +1159,6 @@ test("mkpacket: rules 5 and 10 carry L1's agent id, and say so when there is non
   const badId = run("mkpacket.mjs", ["--slug", SLUG, "--wt", WT, "--base", BASE, "--branch", "u22-fix", "--task", join(dir, "task.md"), "--out", join(dir, "p3.md"), "--repo", dir, "--l1-id", "not an id"]);
   assert.equal(badId.status, 2);
   assert.match(badId.stderr, /--l1-id must be an agent id: not an id/);
-});
-
-test("mkpacket: --role rung1 builds one class-aimed loop and requires the structural brief's mutant table", () => {
-  const dir = lensRepo();
-  writeFileSync(join(dir, "task.md"), "TASK: fix the class.\nORACLE: today's behaviour\n| input | main |\n| null | 0 |\nARCHITECTURE: none (fixture)\n## Mutants\n| rule/row | mutant | test that killed it | killed? |\n|---|---|---|---|\n| row 1 | drop the null guard | test_null | yes |\n");
-  const { r, text } = packet(dir, ["--ref", "364", "--band", "hard", "--role", "rung1"]);
-  assert.equal(r.status, 0, r.stderr);
-  assert.match(text, /5\. RUNG 1: this task's class came back after an earlier round fixed it/);
-  assert.deepEqual(lensesIn(text), ["standards + spec"], "one class-aimed loop, not the band's full lens set");
-  assert.match(text, /Loop 1 is this packet's one loop: standards \+ spec over the whole task range, aimed at the repeated class/);
-  assert.match(text, /Mutants: one per row of the mutant table in the TASK block's structural brief; a survivor is a finding of this round/);
-  assert.match(text, /Probe: one probe child on this round's delta, targeted on the repeated class/);
-  assert.doesNotMatch(text, /Probe: none/);
-  // A structural brief without its mutant table is not a rung-1 task.
-  writeFileSync(join(dir, "task.md"), "TASK: fix the class.\nORACLE: today's behaviour\n| input | main |\n| null | 0 |\nARCHITECTURE: none (fixture)\n");
-  const noTable = packet(dir, ["--band", "hard", "--role", "rung1"]);
-  assert.equal(noTable.r.status, 2);
-  assert.match(noTable.r.stderr, /a rung-1 packet needs the structural brief's mutant table/);
 });
 
 test("mkpacket: --role fix hands every fix round to a builder on another model, one class-aimed loop", () => {
