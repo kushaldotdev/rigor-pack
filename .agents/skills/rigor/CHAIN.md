@@ -2,6 +2,8 @@
 
 A chain is a recorded list of tickets the owner hands over with "continue <slug>". You are **L0**: you run them back to back, AFK, until a halt rule stops you or no unparked work is left. One-off tasks never come here; they take the normal rigor routes.
 
+**Start from [CHAIN-START.md](CHAIN-START.md), never from this whole file.** It orders what L0 does at session start and at each wake-up and points here by heading; print one section with `node .agents/skills/rigor/scripts/chain-section.mjs "<heading>" [<step>]` when a step needs its full text.
+
 Every setting (models per role, caps, attempts, context ceilings, push rule, reviewer fallback, check, gate and verify commands, the delegation tool) lives in `docs/agents/workflow.md` → Chain efforts. This file is the method; that section wins on any number or name. Missing, stop and ask for `setup` (chain section).
 
 ## The chain's files
