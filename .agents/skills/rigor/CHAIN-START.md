@@ -29,7 +29,7 @@ What an L0 does at session start and at every wake-up, in order. It is an index:
 ## At each wake-up
 
 1. Read the notification or the gate's digest first; act on it in the same turn.
-2. Run the repo's watch command when workflow.md names one; when it prints nothing, reply one line and read no activity (`The delegation adapter` → L0's tick).
+2. Run the repo's watch command when workflow.md names one; when it prints nothing, reply one line and read no activity (`The delegation adapter` → L0's tick). A keep-alive wake is a direction check: read the per-child digest, re-arm when all is well, steer or extend a child that is off course, and open a transcript only when the digest looks wrong.
 3. Check the parked gates; record what you cannot fix in one move as blocked, and go on with unblocked work.
 4. Start the next wait command before ending the turn. Never end a turn without one while any agent runs.
 

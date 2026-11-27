@@ -268,6 +268,12 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 - `CHAIN-START.md` (new), `scripts/chain-section.mjs` (new), `CHAIN.md` opening: a chain L0 starts from a short card (about 2.5k tokens) that orders session start and each wake-up and points at CHAIN.md by heading, instead of reading CHAIN.md whole (about 12k tokens). `chain-section.mjs "<heading>" [<step>]` prints one `##` section or one numbered step of the loop. The card restates no rule body and names the project's start digest and watch commands through workflow.md.
 - `CHAIN.md` steps 4.2 and 4.3: where the project's workflow.md names a gate that runs the proof steps (red/green, the self-review file check, the findings rows, the diff stat) and prepares or launches the reviews (round cap, briefs, reviewers, findings records, one digest), L0 reads its digest instead of running those steps by hand, and keeps the judgment: the diff against the ORACLE, the fallback reviewer, the ruling on each finding. Without such a gate nothing changes.
 
+2026-11-27, from a chain run where a closing session archived its predecessor and wait commands woke on a fixed timer:
+
+- `CHAIN.md` Waiting, `harness/claude.md`: a wait command's deadline counts from the caller's last turn and stays under the prompt-cache lifetime minus a margin (default 40 minutes for a one-hour cache); a keep-alive wake is a direction check on a per-child digest; the repo's builder watcher wakes the lead early on a loop and at half a builder's budget.
+- `CHAIN.md` children and Session end, `CHAIN-START.md`: an agent never archives a lead session; a session's children are found from the delegation tool's records and retired by the repo's sweep command.
+- `delegation/README.md`, `delegation/paseo.md`: a "list a session's children" operation (parent links plus `lane`, `session`, `lead` labels), and the workspace-label gotcha.
+
 ## Lost on purpose
 
 - Direct slash entry to `/architect`, `/interrogate`, `/blast-radius`, `/how`, `/why`, `/swarm`, `/arena`, `/figure-it-out`, `/correct`, `/benchmark-checklist`, `/statechart`. Reach them through their host skill's mode or a `rigor` route.

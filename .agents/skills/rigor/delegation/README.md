@@ -7,7 +7,7 @@
 | Operation | Meaning | Expected result |
 |---|---|---|
 | create or reuse a workspace for a worktree | A named home for one ticket's agents, rooted at that ticket's worktree | A workspace id to reuse for every task of the ticket |
-| spawn an agent | Start one builder: provider/model, thinking level, title, labels (`effort` and `ticket`), cwd, and a finish notice | An agent id, and a finish notification when its turn ends |
+| spawn an agent | Start one builder: provider/model, thinking level, title, labels (`effort`, `ticket`, `lane`, `session`, `lead`), cwd, and a finish notice | An agent id, and a finish notification when its turn ends |
 | start a coordinator | Start one L1 with its task block, its model and level, and no finish notice | An agent id; the coordinator's only wake-up is a message |
 | report or ask a question | A message to the agent that launched the sender: a builder's report to its L1, or an L1's report, block or question to L0 | The receiver wakes on it, and answers by the same call |
 | send a follow-up | A re-brief or a fix round to the same agent, keeping its context | The same agent working again, with its history |
@@ -17,6 +17,7 @@
 | archive a workspace and its leftovers | Retire a ticket's workspace, plus anything the tool registered for it | Nothing of that ticket left running or listed |
 | start a top-level successor session with labels | The self-continuing handover: a new session that is not a child of this one | A session id to record in the trail's `next` row |
 | list running sessions by label | Is another session of this chain alive | The matching sessions, or none |
+| list a session's children | The agents a lead started, directly or through its children: parent links plus launch labels | The session's children with status, or none |
 | count running agents against the caps | How many builders and workspaces exist right now | Counts to compare with the caps in workflow.md |
 
 ## When the tool is missing
