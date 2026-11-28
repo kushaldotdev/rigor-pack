@@ -105,3 +105,6 @@
 14. PROOF, NOT CONFIDENCE: a statement about the code in a packet or a plan ("X keeps its
    contract", "Y already locks first", "only Z reads it") is a claim to check, never a fact. Run the
    grep or the test that settles it before you build on it, and report it if it is wrong.
+15. GATE FLAGS: a flag from the project's lens check or another gate tool that you cannot clear by
+   rewording your launch once: report it in your done line and stop. Never copy, patch or rerun a
+   chain script.

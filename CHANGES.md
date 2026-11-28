@@ -274,6 +274,13 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 - `CHAIN.md` children and Session end, `CHAIN-START.md`: an agent never archives a lead session; a session's children are found from the delegation tool's records and retired by the repo's sweep command.
 - `delegation/README.md`, `delegation/paseo.md`: a "list a session's children" operation (parent links plus `lane`, `session`, `lead` labels), and the workspace-label gotcha.
 
+2026-11-28, from a Kalgo chain retro (lens-reads false positive, a builder that patched a gate script, guard-class churn, pre-existing findings):
+
+- `scripts/lens-brief.mjs`, `tests/rigor-scripts.test.mjs`: the `--mock-review` child task starts with `Read <standards + spec body> in full first.`, so a project's lens check finds a named body in the launch text itself (the probe brief already names its bodies).
+- `templates/packet-rules.txt` rule 15: a flag from the project's lens check or another gate tool that rewording the launch once does not clear goes in the done line; the builder never copies, patches or reruns a chain script.
+- `CHAIN.md` step 4.4: a new input shape of the same guard class in a delta review is a `question: scope`, not a fix, and by the second delta round on the class L0 rules the guard's precision before another fix round.
+- `CHAIN.md` architecture pass: a finding that predates the ticket is filed as its own ticket, or recorded as a unit when the project's leftover rule makes its hardness a unit.
+
 ## Lost on purpose
 
 - Direct slash entry to `/architect`, `/interrogate`, `/blast-radius`, `/how`, `/why`, `/swarm`, `/arena`, `/figure-it-out`, `/correct`, `/benchmark-checklist`, `/statechart`. Reach them through their host skill's mode or a `rigor` route.
