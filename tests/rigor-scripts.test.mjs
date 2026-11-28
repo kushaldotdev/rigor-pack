@@ -857,6 +857,7 @@ test("lens-brief: --mock-review briefs a child to run the project's reviewer tem
   assert.match(body, /findings\.mjs add \S+findings-364-T1\.tsv --round 3 --source self/);
   assert.match(body, /^Read \S+ in full first\. Mock review/);
   assert.match(body, /ORACLE: today's behaviour/);
+  assert.match(body, /TEST DESIGN[\s\S]*fails on the task base[\s\S]*cannot go red[\s\S]*outcome a user or caller sees, not the implementation's shape[\s\S]*mock, patch or fake it adds is reached[\s\S]*effect is asserted[\s\S]*match what production writes[\s\S]*injected or frozen clock[\s\S]*duplicate an existing test/);
   for (const bad of [["--mock-review"], ["--mock-review", "--reviewer-template", tpl, "--findings", findings], ["--mock-review", "--probe", "--reviewer-template", tpl, "--findings", findings, "--loop", "3"], ["--reviewer-template", tpl]])
     assert.equal(brief(dir, ["--packet", out, ...bad]).status, 2, bad.join(" "));
 });
@@ -970,6 +971,7 @@ test("self-review method: incremental loops, the coverage invariant, carried len
   assert.match(method, /The same child across loops:[\s\S]*?lens-child ceiling the project's workflow settings set\s+\(default ~150k tokens\)[\s\S]*?never the child that wrote the task's code/);
   assert.match(method, /A FIX ROUND AFTER A REVIEW[\s\S]*?One loop, aimed at the finding's class, not the whole method again[\s\S]*?everywhere in the task range[\s\S]*?No other lens runs again[\s\S]*?That is the round's only loop/);
   assert.match(method, /Docs claims: every docs or docstring sentence the range adds or changes that states a rule's\s+reach, order or owner cites the code line or test that proves it[\s\S]*?Grep the repo for the claim's key wording/);
+  assert.match(method, /Prose ends the loops: a loop whose act-on list is prose only[\s\S]*?the lens that raised them does not run again[\s\S]*?A prose finding never starts another lens loop/);
   assert.match(method, /Right after the loop-1 lens children are launched, run the project's lens check/);
   assert.match(method, /Report only on exit 0/);
   assert.match(method, /PROBE LIMITS/, "the probe limits stay");

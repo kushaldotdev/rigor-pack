@@ -14,6 +14,11 @@ LOOPS, AND WHAT EACH ONE SEES
 - The loops end when a loop's act-on list is empty and no commit landed after its range (a test fix
   made while the early standards + spec child ran is one: the next loop's delta). Then the probe,
   if the task gets one.
+- Prose ends the loops: a loop whose act-on list is prose only (doc, docstring and comment sentences
+  the range adds or changes) ends them even though its fix is a commit after the range. Fix those
+  sentences in place; the lens that raised them does not run again, and the fix commit goes to the
+  external review. A prose finding never starts another lens loop. A list with any prod or test
+  finding in it follows the rule above.
 - Loop cap: at most the loop cap the project's workflow settings set per band (pack default: easy and
   medium 1 loop, hard and critical 3) per attempt, loop 1 included. External review is the second
   pass, not another lens loop. A loop at the cap whose act-on list is not empty ends the loops

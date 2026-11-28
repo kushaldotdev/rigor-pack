@@ -281,6 +281,11 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 - `CHAIN.md` step 4.4: a new input shape of the same guard class in a delta review is a `question: scope`, not a fix, and by the second delta round on the class L0 rules the guard's precision before another fix round.
 - `CHAIN.md` architecture pass: a finding that predates the ticket is filed as its own ticket, or recorded as a unit when the project's leftover rule makes its hardness a unit.
 
+2026-11-28, from a Kalgo chain run (first-review LAND 1/3; lens loops re-run over prose-only findings):
+
+- `scripts/lens-brief.mjs`, `tests/rigor-scripts.test.mjs`: the `--mock-review` brief carries a five-point test-design checklist (goes red on the base, asserts the outcome not the implementation shape, every mock reached and asserted, production-faithful seeds and an injected clock, no duplicate test); a miss is a finding row. The standards + spec brief already carries the Test value section, so it gets no copy.
+- `templates/self-review.txt` loops: a loop whose act-on list is prose only ends the loops; the builder fixes the sentences in place, the raising lens does not run again, and the fix commit goes to the external review.
+
 ## Lost on purpose
 
 - Direct slash entry to `/architect`, `/interrogate`, `/blast-radius`, `/how`, `/why`, `/swarm`, `/arena`, `/figure-it-out`, `/correct`, `/benchmark-checklist`, `/statechart`. Reach them through their host skill's mode or a `rigor` route.
