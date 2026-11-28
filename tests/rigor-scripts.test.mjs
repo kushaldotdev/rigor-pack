@@ -1364,3 +1364,64 @@ test("pi-delegation --since ignores lines before it, and a breach after it still
   assert.match(bad.stdout, /^\s*1 \{"scout":1\}/);
   assert.equal(run("pi-delegation.mjs", ["--since", "soon", newFlag]).status, 2);
 });
+
+// The project's self-review loop cap setting (loop cap 0 at easy: no lens loop, no mutants).
+const CAP_LINE = "- Attempts per band, every band: 1 takeover. Self-review loop cap: easy 0 (no lens or mutants; 2 review rounds, then L0 rules), medium 1, hard and critical 3, more than one only for a prod defect.\n";
+const BEHAVIOUR_TASK = "TASK: fix it in {wt} on {branch} (base {base}).\nORACLE\n- row 1: a rule\nARCHITECTURE: none (fixture)\n";
+function capRepo(line) {
+  const dir = withWorkflow(LENS_LINE.replace("blast-radius at medium", "blast-radius at easy, medium") + line);
+  writeFileSync(join(dir, "task.md"), BEHAVIOUR_TASK);
+  return dir;
+}
+
+test("mkpacket: a project loop cap of 0 at the band means no mutants and no lens loop", () => {
+  const { r, text } = packet(capRepo(CAP_LINE), ["--band", "easy"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(text, /Mutants: none \(the project's loop cap for this band is 0: no mutants\)\./);
+  assert.match(text, /LOOP CAP 0: .* no lens loop\..*`none \(loop cap 0\)`/);
+  assert.doesNotMatch(text, /Loop 1 runs every lens/);
+  assert.doesNotMatch(text, /- Lens: standards/);
+  assert.match(text, /Probe: none \(loop cap 0\)/);
+});
+
+test("mkpacket: without the loop cap setting an easy task keeps the lens loop and its mutants", () => {
+  const { r, text } = packet(capRepo(""), ["--band", "easy"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(text, /Mutants: required, one per moved or new rule/);
+  assert.match(text, /Loop 1 runs every lens/);
+  assert.doesNotMatch(text, /LOOP CAP 0/);
+});
+
+test("mkpacket: a loop cap of 0 at easy leaves medium and hard unchanged", () => {
+  const dir = capRepo(CAP_LINE);
+  for (const band of ["medium", "hard"]) {
+    const { r, text } = packet(dir, ["--band", band]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(text, /Mutants: required, one per moved or new rule/, band);
+    assert.match(text, /Loop 1 runs every lens/, band);
+    assert.doesNotMatch(text, /LOOP CAP 0/, band);
+  }
+});
+
+test("review-file: a Loops section reading none (loop cap 0) passes only under a cap-0 packet", () => {
+  const cr = (loops) => `# Self-review\n\n## Loops\n\n${loops}\n\n## Standards + spec\n- none\n\n${ARCH_OK}`;
+  const run0 = (band, text, line = CAP_LINE) => {
+    const dir = capRepo(line);
+    const { out } = packet(dir, ["--band", band]);
+    const f = join(dir, "cr.md");
+    writeFileSync(f, text);
+    return run("review-file.mjs", ["--packet", out, f]);
+  };
+  const ok = run0("easy", cr("- none (loop cap 0)"));
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /loops cap0:yes none-line:yes\n/);
+  assert.match(ok.stdout, /mutants required:no/);
+  assert.equal(run0("easy", cr("- Loop 1: a..b, lenses: all, act-on: 0")).status, 1, "cap 0 needs the none line");
+  assert.equal(run0("easy", cr("- none (loop cap 0)"), "").status, 1, "no cap setting: the none line is refused");
+  assert.equal(run0("medium", cr("- none (loop cap 0)")).status, 1, "medium keeps its cap");
+  const init = capRepo(CAP_LINE);
+  const { out } = packet(init, ["--band", "easy"]);
+  const f = join(init, "cr0.md");
+  assert.equal(run("review-file.mjs", ["--packet", out, "--init", f]).status, 0);
+  assert.match(readFileSync(f, "utf8"), /## Loops\n\n- none \(loop cap 0\)\n/);
+});

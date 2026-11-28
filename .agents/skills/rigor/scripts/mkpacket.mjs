@@ -285,6 +285,23 @@ function wfCommand(name) {
   const cmd = (rest.match(/`([^`]+)`/)?.[1] ?? rest.replace(/<!--.*?-->/g, "")).trim();
   return !cmd || /^none\b/i.test(cmd) ? null : cmd;
 }
+// The project's self-review loop cap for a band, from the "Self-review loop cap:" text of workflow.md
+// ("easy 0 (...), medium 1, hard and critical 3"); parentheses are notes. Absent or silent for the
+// band: the pack default (easy and medium 1, hard and critical 3). Without --band: the default of 1.
+function loopCap(b) {
+  const dflt = b === "hard" || b === "critical" ? 3 : 1;
+  if (b === undefined) return dflt;
+  const wfPath = join(repo, "docs", "agents", "workflow.md");
+  if (!existsSync(wfPath)) return dflt;
+  const text = read(wfPath, "workflow").split("\n").map((l) => l.match(/Self-review loop cap:(.*)$/)?.[1]).find((x) => x !== undefined);
+  if (text === undefined) return dflt;
+  const flat = text.replace(/\([^)]*\)/g, " ");
+  const B = "(?:easy|medium|hard|critical)";
+  for (const m of flat.matchAll(new RegExp(`(${B}(?:\\s*(?:,|and)\\s*${B})*)\\s+(\\d+)\\b`, "g"))) {
+    if (m[1].split(/\s*(?:,|and)\s*/).includes(b)) return Number(m[2]);
+  }
+  return dflt;
+}
 function lensCheck() {
   const why = "none (this project names no lens check)";
   if (band === undefined) return "none (packet built without --band)";
@@ -295,13 +312,14 @@ function lensCheck() {
   const fill = { band, kind, wt: args.wt, repo };
   return `\`${cmd.replace(/\{(band|kind|wt|repo)\}/g, (_, k) => fill[k])}\``;
 }
-const lenses = oneLoop ? new Set(["standards+spec"]) : lensesFor(band);
-if (kind === "assessment" && !oneLoop) lenses.add("interrogate");
+const noLoop = loopCap(band) === 0; // the project's loop cap for this band: 0 means no lens child at all
+const lenses = oneLoop || noLoop ? new Set(["standards+spec"]) : lensesFor(band);
+if (kind === "assessment" && !oneLoop && !noLoop) lenses.add("interrogate");
 const required = Object.keys(LENSES).filter((k) => lenses.has(k));
 const deliverables = (args.deliverables ?? "").split(",").map((d) => d.trim()).filter(Boolean).join(", ") || "none";
 const PROBE = new Set(["blast-radius", "interrogate"]); // lenses the final-loop probe runs
 // A fix packet's probe is aimed at the returned classes, so it does not depend on a band lens.
-const probed = oneLoop ? [] : required.filter((k) => PROBE.has(k));
+const probed = oneLoop || noLoop ? [] : required.filter((k) => PROBE.has(k));
 const probeNone = !probed.length ? (oneLoop ? "none: this packet's loop is the class-aimed one" : "none: no lens this task requires runs as a probe")
   : !TOP.includes(band) ? `none: ${band === undefined ? "a band-less" : band === "easy" ? "an easy" : `a ${band}`} task keeps read-only lenses on every loop`
   : change === "refactor" ? "none: a refactor that keeps behaviour keeps read-only lenses on every loop"
@@ -359,6 +377,13 @@ const vars = {
     : probeNone ?? `one probe child, once, on the final loop only (the read-only lenses came back with an empty act-on list), started with the file lens-brief.mjs --probe writes (this brief verbatim plus the ORACLE, the ARCHITECTURE RULES and the PROJECT RULES on tests in isolation):
    - Probe, final loop, once. ${probed.map((k) => `Lens: ${BODIES[k][0]}.`).join(" ")} Read ${probed.map((k) => `${args.wt}/.agents/skills/code-review/references/${BODIES[k][1]}`).join(" and ")} in full first, then attack HEAD (range ${args.base}..HEAD, deliverables: ${deliverables}) in a throwaway copy under ${args.wt}/tmp/probe/; never edit ${args.wt}. Run every attack yourself and report each finding with its command and output; a finding with no run is "unproven". Limits: 15 minutes of attacks; at most 5 attacks, picked from the ORACLE rows by risk; a mutant table only if the ORACLE asks for one; targeted test files by path only, never the whole suite or a runner call without a test path; foreground commands under \`timeout\`, no \`sleep\` polling; one container pair, removed before you report. Budget: 25 minutes wall time in all; past 20 minutes, stop and report what ran, listing the rest as "not run". Never ask to be resumed.`,
 };
+if (noLoop) { // the project's loop cap for this band is 0: no lens loop, no probe, no mutants
+  vars.loop = "LOOP CAP 0: the project's loop cap for this band is 0, so there is no lens loop. Start no lens child, no probe and no lens check, and skip the lens-brief and lens-read steps below. Run your own checks (the tests red then green, lint, type), write the self-review file with its Loops section reading `none (loop cap 0)`, and report.";
+  vars.lens_briefs = "   none (loop cap 0)";
+  vars.probe = "none (loop cap 0)";
+  vars.lens_check = "none (loop cap 0)";
+  vars.mutants = "none (the project's loop cap for this band is 0: no mutants)";
+}
 if (ref && /^\d+$/.test(ref)) { // tracker issue
   vars.ticket = ref;
   vars.commit_subject = `\`<type>(<scope>): <imperative> #${ref}\``;

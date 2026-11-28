@@ -150,6 +150,7 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 
 2026-11-28, owner decision:
 
+- `rigor/scripts/mkpacket.mjs`, `rigor/scripts/review-file.mjs`, `rigor/templates/self-review.txt`: a project setting. When workflow.md's "Self-review loop cap:" text gives the task's band a cap of 0 (`easy 0 (...)`), the packet says there is no lens loop, probe or lens check (standards + spec only, even for `--kind assessment`), `Mutants: none (the project's loop cap for this band is 0: no mutants)`, and the self-review file's Loops section reads `none (loop cap 0)`, which `review-file.mjs` then requires (and refuses under any other cap). Without the setting the pack defaults stand (easy and medium 1, hard and critical 3).
 - `CHAIN.md`, `setup/templates/difficulty.md`: the 1–10 score is called difficulty, not hardness; the score label is `difficulty:<n>` (it was `hardness:<n>`), beside the band labels `difficulty:easy|medium|hard|critical`.
 
 2026-11-21, from the retro of a chain session (evidence: pi `reviewer` lenses missed defects only a shell probe finds; an unbounded `bg_wait` and an amended commit slipped through; worker claims fed owner-facing actions unchecked):

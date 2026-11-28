@@ -25,7 +25,8 @@ LOOPS, AND WHAT EACH ONE SEES
   anyway: fix what is quick in that loop's delta without a further lens loop, run the probe if due,
   and list every finding still unfixed under `## Open at cap` in the self-review file, each with its
   class, file:line and why it is open. The delegator rules each one in its own review; a report
-  with that section is not a missing self-review.
+  with that section is not a missing self-review. A cap of 0 means no lens loop and no mutants: the
+  Loops section reads `none (loop cap 0)`.
 - Log every loop in the file's Loops section: range, lenses, act-on count.
 
 WHO RUNS A LENS

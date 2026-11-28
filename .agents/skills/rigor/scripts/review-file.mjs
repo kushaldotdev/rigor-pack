@@ -26,6 +26,8 @@
 // the file then needs a "## Mutants" heading with at least one table row, and a row whose killed
 // cell says no (none, no, survived, alive, equivalent) needs a note in that cell, a living mutant or
 // a ruled equivalence with its reason. "Mutants: none" needs no table.
+// The Loops check: a packet whose project loop cap is 0 needs the Loops section to read
+// "none (loop cap 0)"; under any other cap that line is not accepted.
 // The docs-claim check reads the packet's rule 13 "Docs-claim command: `...`": when the packet names
 // one, the file needs its output pasted, and that output must show exit 0, either a line reading
 // "exit 0" or the run's own "exit=0" / "exit code 0". A packet with no command skips the check.
@@ -56,6 +58,9 @@ const ROW = "rule/row | mutant | test that killed it | killed?";
 
 const mutantsLine = packet.match(/Mutants: ([^\n]*)$/m)?.[1].trim() ?? null;
 const mutantsRequired = !!mutantsLine && !/^none\b/i.test(mutantsLine);
+// A packet built where the project's loop cap for the band is 0 says so ("LOOP CAP 0:") and has no mutants.
+const capZero = /^LOOP CAP 0:|[ \t]LOOP CAP 0:/m.test(packet) && !mutantsRequired;
+const NOLOOP = "none (loop cap 0)";
 const docsClaim = packet.match(/Docs-claim command: `([^`]+)`/m)?.[1] ?? null;
 
 // The packet's ARCHITECTURE block lines, as rule 6 lays them out; the fixed items if it has none.
@@ -68,7 +73,7 @@ function archBlock() {
 const HEADINGS = { "standards + spec": "Standards + spec", "blast radius": "Blast radius", "interrogate": "Interrogate" };
 if (init) {
   const parts = ["# Self-review", "", `Packet: ${packetPath}`, "", "## Loops", "",
-    "- Loop 1: <task base>..<last commit>, lenses: all, act-on: <n>", "", "## Own runs", "",
+    capZero ? `- ${NOLOOP}` : "- Loop 1: <task base>..<last commit>, lenses: all, act-on: <n>", "", "## Own runs", "",
     "<deleted-name greps and the touched tests run together, each command with its output, per loop>", ""];
   if (docsClaim) parts.push("## Docs claim", "", `\`${docsClaim}\` and its output, exit 0`, "");
   if (mutantsRequired) parts.push("## Mutants", "", `| ${ROW} |`, "|---|---|---|---|", "| <rule or ORACLE row> | <the mutant> | <the test> | yes |", "");
@@ -95,6 +100,15 @@ for (const lens of lenses) {
 }
 const probeHas = headings.some((h) => /\bprobe\b/i.test(h.text));
 say(`probe required:${probe ? "yes" : "no"} section:${probe ? (probeHas ? "yes" : "no") : "n/a"}`, !probe || probeHas);
+
+// The Loops section: "none (loop cap 0)" only under a cap-0 packet, and then it is required.
+{
+  const h = headings.find((x) => /^\s*loops\b/i.test(x.text));
+  const next = h && headings.find((x) => x.i > h.i);
+  const span = h ? lines.slice(h.i + 1, next ? next.i : lines.length).join("\n") : "";
+  const said = span.includes(NOLOOP);
+  if (capZero || said) say(`loops cap0:${capZero ? "yes" : "no"} none-line:${said ? "yes" : "no"}`, capZero ? said : !said);
+}
 
 // The ARCHITECTURE block: after the standards heading, before the next heading that names a lens
 // or the probe (an "## ARCHITECTURE" heading of its own counts as inside).
