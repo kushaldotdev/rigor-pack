@@ -148,6 +148,10 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 
 `rigor/CHAIN.md` comes from no vendor: it is a method worked out over real ticket chains in 2026-10 and 2026-11, with every project setting lifted out. Every number, model id and command lives in the target repo's `docs/agents/workflow.md` → Chain efforts, written by `setup`. The delegation tool sits behind an adapter in `rigor/delegation/`, so the method names no tool.
 
+2026-11-29, owner decision:
+
+- `CHAIN.md` architecture pass: every finding that predates the ticket goes by the project's leftover rule (workflow.md), which decides unit or ticket, the ticket's labels, and whether it joins the plan or waits outside it (for example until a deploy).
+
 2026-11-28, owner decision:
 
 - `rigor/scripts/mkpacket.mjs`, `rigor/scripts/review-file.mjs`, `rigor/templates/self-review.txt`: a project setting. When workflow.md's "Self-review loop cap:" text gives the task's band a cap of 0 (`easy 0 (...)`), the packet says there is no lens loop, probe or lens check (standards + spec only, even for `--kind assessment`), `Mutants: none (the project's loop cap for this band is 0: no mutants)`, and the self-review file's Loops section reads `none (loop cap 0)`, which `review-file.mjs` then requires (and refuses under any other cap). Without the setting the pack defaults stand (easy and medium 1, hard and critical 3).
