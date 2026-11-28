@@ -1,6 +1,6 @@
 # Difficulty scale
 
-Every ticket and every task that an agent or a human picks up gets a **hardness from 1 to 10**. The score sets its **band**, and the band's halt rule binds whoever does the work. Use it for all work in this repo, not only for one effort.
+Every ticket and every task that an agent or a human picks up gets a **difficulty score from 1 to 10**. The score sets its **band**, and the band's halt rule binds whoever does the work. Use it for all work in this repo, not only for one effort.
 
 ## Bands and halt rules
 
@@ -17,7 +17,7 @@ If tickets carry band labels, this repo's prefix is `<prefix>` <!-- e.g. difficu
 
 Start from the row that best describes what the change touches, then apply the modifiers. Fill the rows in for this repo's areas; the parenthesised examples are neutral.
 
-| Hardness | What the change touches |
+| Difficulty | What the change touches |
 |---|---|
 | 1–2 | Docs and copy (a README, a label, an error message); config with no runtime effect |
 | 3–4 | One module's logic or one UI behaviour; an existing test seam covers it; no data, money, auth or sessions |
@@ -33,7 +33,7 @@ Modifiers (cap at 10):
 - **+1** when it touches more than three seams.
 - **−1** when a working repro or a red test already exists.
 
-A ticket's hardness is at least its hardest task, plus one when its tasks interact (shared rows, shared locks, ordering between them).
+A ticket's difficulty is at least its hardest task, plus one when its tasks interact (shared rows, shared locks, ordering between them).
 
 ## Who scores, and re-scoring
 
