@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // Count a pi session's `subagent` tool calls per child agent name.
 //   node pi-delegation.mjs <session.jsonl>...
-//   node pi-delegation.mjs --for <dir> [--all]
+//   node pi-delegation.mjs --for <dir> [--all] [--since <ISO time>]
 // --for resolves ~/.pi/agent/sessions/<encoded>/ (PI_SESSIONS_DIR overrides the root),
 // where <encoded> is the absolute dir with "/" -> "-" and "--" on both sides, and
 // reads the newest .jsonl there (or every file with --all).
+// --since <ISO time> scopes a fix round: a session line whose `timestamp` is before that time is ignored
+// (counts and violations alike), so a breach from an earlier round does not repeat. A line with no
+// timestamp is kept.
 // One line per file: "<total> {json of {agent: count}} <path>".
 // Also checks each session and prints one "violation: ..." line per breach to stderr, exit 1:
 //   - a bg_wait with no timeoutMs, or a timeoutMs above 600000 (10 minutes);
@@ -100,12 +103,13 @@ function executesAmend(cmd, depth = 0) {
   return false;
 }
 
-function scan(path) {
+function scan(path, since = null) {
   const counts = Object.create(null);
   const problems = [];
   for (const line of readFileSync(path, "utf8").split("\n")) {
     let o;
     try { o = JSON.parse(line); } catch { continue; }
+    if (since !== null && Date.parse(o?.timestamp) < since) continue;
     const parts = o?.message?.content;
     if (!Array.isArray(parts)) continue;
     for (const p of parts) {
@@ -146,6 +150,13 @@ if (capAt >= 0) {
   if (!Number.isInteger(maxChildren) || maxChildren < 1) die("--max-children needs a positive integer");
   argv.splice(capAt, 2);
 }
+const sinceAt = argv.indexOf("--since");
+let since = null;
+if (sinceAt >= 0) {
+  since = Date.parse(argv[sinceAt + 1]);
+  if (!Number.isFinite(since)) die("--since needs an ISO time");
+  argv.splice(sinceAt, 2);
+}
 const forAt = argv.indexOf("--for");
 let paths;
 if (forAt >= 0) {
@@ -154,12 +165,12 @@ if (forAt >= 0) {
   paths = fromFor(dir, argv.includes("--all"));
 } else {
   paths = argv.filter((a) => !a.startsWith("--"));
-  if (!paths.length) die("usage: pi-delegation.mjs <session.jsonl>... | --for <dir> [--all] [--max-children <n>]");
+  if (!paths.length) die("usage: pi-delegation.mjs <session.jsonl>... | --for <dir> [--all] [--max-children <n>] [--since <ISO>]");
 }
 let failed = false;
 for (const p of paths) {
   if (!existsSync(p)) die(`no such session file: ${p}`);
-  const { counts, problems } = scan(p);
+  const { counts, problems } = scan(p, since);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   console.log(`${String(total).padStart(3)} ${JSON.stringify(counts)} ${p}`);
   for (const m of problems) console.error(`violation: ${m} (${p})`);

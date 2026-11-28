@@ -1347,3 +1347,20 @@ test("pi.md: throttling rule with the 180k replacement; CHAIN.md: refute wave an
   assert.match(chain, /\*\*Refute wave\.\*\*[\s\S]*?"Prove this report wrong\. Return only the claims that fail, with evidence \(file:line, command output\)\."[\s\S]*?Never run it on a code build/);
   assert.match(chain, /`tmp\/<effort>\/decisions\.md`[\s\S]*?settled and not re-investigate/);
 });
+
+test("pi-delegation --since ignores lines before it, and a breach after it still fails", () => {
+  const at = (iso, line) => JSON.stringify({ ...JSON.parse(line), timestamp: iso });
+  const early = "2026-11-28T10:00:00.000Z", late = "2026-11-28T11:00:00.000Z", since = "2026-11-28T10:30:00.000Z";
+  const amend = tool("bash", { command: "git commit --amend --no-edit" });
+  const oldFlag = sessionWith(at(early, amend), at(early, call({ agent: "scout", task: "a" })));
+  assert.equal(run("pi-delegation.mjs", [oldFlag]).status, 1);
+  const scoped = run("pi-delegation.mjs", ["--since", since, oldFlag]);
+  assert.equal(scoped.status, 0, scoped.stderr);
+  assert.match(scoped.stdout, /^\s*0 \{\}/);
+  const newFlag = sessionWith(at(early, amend), at(late, amend), at(late, call({ agent: "scout", task: "a" })));
+  const bad = run("pi-delegation.mjs", ["--since", since, newFlag]);
+  assert.equal(bad.status, 1);
+  assert.equal(bad.stderr.match(/--amend/g).length, 1);
+  assert.match(bad.stdout, /^\s*1 \{"scout":1\}/);
+  assert.equal(run("pi-delegation.mjs", ["--since", "soon", newFlag]).status, 2);
+});
