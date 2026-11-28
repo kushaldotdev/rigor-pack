@@ -855,6 +855,7 @@ test("lens-brief: --mock-review briefs a child to run the project's reviewer tem
   assert.equal(name, "mock-review.txt");
   assert.match(body, new RegExp(`read ${tpl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} in full[\\s\\S]*${WT.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
   assert.match(body, /findings\.mjs add \S+findings-364-T1\.tsv --round 3 --source self/);
+  assert.match(body, /^Read \S+ in full first\. Mock review/);
   assert.match(body, /ORACLE: today's behaviour/);
   for (const bad of [["--mock-review"], ["--mock-review", "--reviewer-template", tpl, "--findings", findings], ["--mock-review", "--probe", "--reviewer-template", tpl, "--findings", findings, "--loop", "3"], ["--reviewer-template", tpl]])
     assert.equal(brief(dir, ["--packet", out, ...bad]).status, 2, bad.join(" "));
