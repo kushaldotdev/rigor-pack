@@ -54,6 +54,21 @@ test("add exits 1, writing nothing, on malformed rows", () => {
   assert.equal(add(fresh(), 1, "nobody", ["FINDINGS: none"]).status, 2, "bad source");
 });
 
+test("a prod row with prod_defect no is accepted only as a nit, and the ladder folds it like a nit", () => {
+  const file = fresh();
+  assert.equal(add(file, 1, "fallback", [F("nit", "prod", "no", "naming", "")]).status, 0);
+  assert.deepEqual(rows(file).map((c) => [c[3], c[4], c[5]]), [["nit", "prod", "no"]]);
+  assert.deepEqual(nextOf(file), ["f1 prod fold"]);
+  assert.deepEqual(nextOf(file, ["--band", "hard", "--high-risk"]), ["f1 prod fold"]);
+  const stricter = fresh();
+  for (const sev of ["should-fix", "blocking"]) {
+    const r = add(stricter, 1, "fallback", [F(sev, "prod", "no", "naming", "true")]);
+    assert.equal(r.status, 1, sev);
+    assert.match(r.stderr, /only a nit may say no/);
+  }
+  assert.equal(rows(stricter).length, 0);
+});
+
 test("a nit test row may omit repro; a test row with prod_defect yes is re-kinded prod", () => {
   const file = fresh();
   assert.equal(add(file, 1, "self", [F("nit", "test", "no", "c", "")]).status, 0);

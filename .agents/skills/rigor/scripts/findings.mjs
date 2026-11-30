@@ -19,14 +19,14 @@
 //   D<TAB><open id><TAB>fixed|not-fixed<TAB>evidence        (a delta review: one per open id)
 // add exits 1, writing nothing, on a malformed row, a missing kind or prod_defect, a blocking or should-fix
 // prod or test row with no repro, a kind that contradicts prod_defect (prod needs yes, prose needs no; a test
-// row with yes is re-kinded prod), a D row naming no open id, or an input with no F or D row and no "FINDINGS:
+// row with yes is re-kinded prod; a prod row with no is accepted only at severity nit, and `next` treats it as a nit), a D row naming no open id, or an input with no F or D row and no "FINDINGS:
 // none" line; and, in a delta round, when an open id gets no D row. `fixed` closes a row as fixed@<--sha>
 // (--sha required then). `not-fixed` is the only thing that sets repeat_of: it adds a new row on the same
 // claim with repeat_of=<id>, and `open` then shows only the newest row of the chain. Anything else a delta
 // reviewer finds is a new row without repeat_of, a sibling at a new site included.
 // next prints one line per open finding, "<id> <kind> <step>", the ladder step from CHAIN.md step 4.4, by the
 // finding's number of repeat_of ancestors (d): prose: fold; test: d0 builder, d1 fix-builder, d2+ accept-leftover;
-// prod: d0 builder (fix-builder when --high-risk and --band hard or critical), d1 fix-builder, d2
+// prod (prod_defect yes; a prod nit with no folds like prose): d0 builder (fix-builder when --high-risk and --band hard or critical), d1 fix-builder, d2
 // fix-builder-structural, d3 takeover, d4+ park; with --takeovers-used 1 or more a takeover step reads park.
 // A ruling row for the id overrides the step it names. `ruling` appends one: --step is builder, fix-builder,
 // fix-builder-structural, takeover, accept-leftover, fold or park; --reason is required.
@@ -109,7 +109,8 @@ if (cmd === "init") {
       if (!SEVERITY.includes(severity)) return bad.push(`${at}: severity must be ${SEVERITY.join("|")}: "${severity}"`);
       if (!KINDS.includes(kind)) return bad.push(`${at}: kind is missing or not ${KINDS.join("|")}: "${kind}"`);
       if (!["yes", "no"].includes(prod_defect)) return bad.push(`${at}: prod_defect is missing or not yes|no: "${prod_defect}"`);
-      if (kind === "prod" && prod_defect !== "yes") return bad.push(`${at}: a prod finding has prod_defect yes`);
+      // Fallback reviewers write a production nit that is no defect as prod/no; that is accepted at nit and nowhere above it.
+      if (kind === "prod" && prod_defect !== "yes" && severity !== "nit") return bad.push(`${at}: a prod finding has prod_defect yes (only a nit may say no)`);
       if (kind === "prose" && prod_defect !== "no") return bad.push(`${at}: a prose finding has prod_defect no`);
       if (kind === "test" && prod_defect === "yes") kind = "prod"; // a test that exposes a real defect is a prod finding
       if (!file_line || !cls || !claim || !evidence) return bad.push(`${at}: file_line, class, claim and evidence are required`);
@@ -153,7 +154,7 @@ if (cmd === "init") {
   for (const r of heads(rows)) {
     const d = depth(rows, r);
     let step;
-    if (r.kind === "prose") step = "fold";
+    if (r.kind === "prose" || (r.kind === "prod" && r.prod_defect === "no")) step = "fold"; // a prod nit with no defect is a nit
     else if (r.kind === "test") step = ["builder", "fix-builder"][d] ?? "accept-leftover";
     else step = [hard ? "fix-builder" : "builder", "fix-builder", "fix-builder-structural", "takeover"][d] ?? "park";
     if (step === "takeover" && used >= 1) step = "park";

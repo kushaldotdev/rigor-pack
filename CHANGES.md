@@ -299,6 +299,10 @@ They stay in `vendors/` for the next upgrade. Nothing in an installed pack runs 
 
 - `scripts/pi-delegation.mjs`, `tests/rigor-scripts.test.mjs`: `--since <ISO time>` ignores session lines stamped before that time, so a project's gate can scope the check to the current fix round; lines without a timestamp are kept.
 
+2026-11-30, from a Kalgo retro (a fallback reviewer wrote production nits as prod/no three times and leads re-kinded them by hand):
+
+- `scripts/findings.mjs`, `tests/findings.test.mjs`: `add` accepts `kind=prod, prod_defect=no` at severity `nit` only (should-fix and blocking still need `yes`), and `next` gives such a row the nit step `fold`.
+
 ## Lost on purpose
 
 - Direct slash entry to `/architect`, `/interrogate`, `/blast-radius`, `/how`, `/why`, `/swarm`, `/arena`, `/figure-it-out`, `/correct`, `/benchmark-checklist`, `/statechart`. Reach them through their host skill's mode or a `rigor` route.
